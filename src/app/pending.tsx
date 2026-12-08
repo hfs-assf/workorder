@@ -49,7 +49,11 @@ export default function PendingScreen() {
   );
 
   const onAcknowledge = (id: string) => {
-    const item = acknowledge(id);
+    const item = acknowledge(id, () =>
+      toast.error("Couldn't acknowledge", {
+        message: `${id} is back in your list. Try again.`,
+      }),
+    );
     if (!item) return;
     toast.success("Acknowledged", {
       message: `${item.id} is now in your work orders.`,

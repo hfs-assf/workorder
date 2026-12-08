@@ -1,18 +1,33 @@
 import { router } from "expo-router";
+import { useEffect } from "react";
 
 import { AppHeader } from "@/components/navigation";
-import { AppText, Screen, Stack } from "@/components/ui";
+import {
+  AppText,
+  Screen,
+  SkeletonCard,
+  Stack,
+  StateView,
+} from "@/components/ui";
 import {
   applicationsDetail,
+  loadHome,
   pendingDetail,
   SummaryCard,
   useApplications,
+  useHomeStatus,
   usePendingAcks,
 } from "@/features/home";
 
 export default function HomeScreen() {
   const pending = usePendingAcks();
   const applications = useApplications();
+  const status = useHomeStatus();
+
+  // Load once when Home opens
+  useEffect(() => {
+    loadHome();
+  }, []);
 
   return (
     <Screen
@@ -33,29 +48,51 @@ export default function HomeScreen() {
           NEEDS YOUR ATTENTION
         </AppText>
 
-        <SummaryCard
-          icon={
-            pending.length ? "alert-circle-outline" : "checkmark-circle-outline"
-          }
-          color={pending.length ? "warning" : "success"}
-          count={pending.length}
-          title="To acknowledge"
-          detail={pendingDetail(pending)}
-          onPress={() => router.push("/pending")}
-        />
+        {status === "loading" && (
+          <>
+            <SkeletonCard />
+            <SkeletonCard />
+          </>
+        )}
 
-        <SummaryCard
-          icon="document-text-outline"
-          color="primary"
-          count={applications.length}
-          title="Outstanding applications"
-          detail={applicationsDetail(applications)}
-          onPress={() => router.push("/applications")}
-        />
+        {status === "error" && (
+          <StateView
+            type="error"
+            title="Couldn't load your tasks"
+            message="Check your connection and try again."
+            onRetry={loadHome}
+          />
+        )}
 
-        <AppText variant="caption" color="textMuted" align="center">
-          Tap a card to see the list.
-        </AppText>
+        {status === "ready" && (
+          <>
+            <SummaryCard
+              icon={
+                pending.length
+                  ? "alert-circle-outline"
+                  : "checkmark-circle-outline"
+              }
+              color={pending.length ? "warning" : "success"}
+              count={pending.length}
+              title="To acknowledge"
+              detail={pendingDetail(pending)}
+              onPress={() => router.push("/pending")}
+            />
+
+            <SummaryCard
+              icon="document-text-outline"
+              color="primary"
+              count={applications.length}
+              title="Outstanding applications"
+              detail={applicationsDetail(applications)}
+              onPress={() => router.push("/applications")}
+            />
+
+            <AppText variant="caption" color="textMuted" align="center">
+              Tap a card to see the list.
+            </AppText>
+          </>
+        )}
       </Stack>
     </Screen>
   );

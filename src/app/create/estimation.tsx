@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 
 import { AppHeader } from "@/components/navigation";
@@ -20,9 +20,11 @@ import {
   toast,
 } from "@/components/ui";
 import {
-  areaOptions,
   ESTIMATION_FORMS,
+  EstimationKind,
   isEstimationKind,
+  submitEstimation,
+  useAreas,
   useCloseCreateFlow,
 } from "@/features/create";
 import { useCurrentUser } from "@/store/user";
@@ -42,7 +44,9 @@ export default function EstimationFormScreen() {
   const config = isEstimationKind(kind) ? ESTIMATION_FORMS[kind] : null;
 
   // Areas the user can pick for this form (house list or mess list)
-  const areas = config ? areaOptions(config.facility) : [];
+  const { areas, loading: areasLoading } = useAreas(
+    config?.facility ?? "house",
+  );
 
   // Pre-fill from the profile. Area only if the user's own area is in this form's list (same house/mess type).
   const profileArea =
@@ -56,11 +60,16 @@ export default function EstimationFormScreen() {
   const [checkIn, setCheckIn] = useState<Date | null>(null);
   const [checkOut, setCheckOut] = useState<Date | null>(null);
   const [remarks, setRemarks] = useState("");
-  const [area, setArea] = useState<string | null>(profileArea);
+  const [area, setArea] = useState<string | null>(null);
   const [reference, setReference] = useState("");
   const [photos, setPhotos] = useState<PhotoSlot[]>([newPhotoSlot()]);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
+
+  // The area list arrives a moment later, so pre-fill the area once it's here (unless the user already chose one)
+  useEffect(() => {
+    if (profileArea) setArea((current) => current ?? profileArea);
+  }, [profileArea]);
 
   if (!config) {
     return (
@@ -113,10 +122,28 @@ export default function EstimationFormScreen() {
       return;
     }
     setSaving(true);
-    await new Promise((r) => setTimeout(r, 800)); // stand-in for the API call (Step 6)
-    setSaving(false);
-    toast.success("Estimation sent", { message: `${form.title} · ${area}` });
-    closeFlow(); // close the whole create flow
+    try {
+      await submitEstimation({
+        kind: kind as EstimationKind, // safe: the screen already checked it with isEstimationKind
+        requester,
+        workdayId,
+        checkIn: checkIn!, // safe: validate() made sure both dates are set
+        checkOut: checkOut!,
+        area: area!,
+        reference,
+        remarks,
+        photos,
+      });
+      toast.success("Estimation sent", { message: `${form.title} · ${area}` });
+      closeFlow(); // close the whole create flow
+    } catch {
+      // Keep the form open with everything filled in, so the user can simply try again
+      toast.error("Couldn't send the estimation", {
+        message: "Check your connection and tap Submit again.",
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -196,7 +223,10 @@ export default function EstimationFormScreen() {
         <FormSection icon="location-outline" title="Location">
           <Select
             label="Area"
-            placeholder={`e.g. ${form.areaExample}`}
+            placeholder={
+              areasLoading ? "Loading areas…" : `e.g. ${form.areaExample}`
+            }
+            disabled={areasLoading}
             leftIcon={
               form.facility === "house" ? "home-outline" : "restaurant-outline"
             }
@@ -243,6 +273,7 @@ export default function EstimationFormScreen() {
             }}
             labelPlaceholder="e.g. Ruang tamu"
             error={errors.photos}
+            multiple={true}
           />
         </FormSection>
 
