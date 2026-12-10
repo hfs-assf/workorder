@@ -9,6 +9,7 @@ import {
   Stack,
   StateView,
 } from "@/components/ui";
+import { useCurrentUser } from "@/features/auth";
 import {
   applicationsDetail,
   loadHome,
@@ -18,7 +19,6 @@ import {
   useHomeStatus,
   usePendingAcks,
 } from "@/features/home";
-import { useCurrentUser } from "@/store/user";
 
 export default function HomeScreen() {
   const pending = usePendingAcks();

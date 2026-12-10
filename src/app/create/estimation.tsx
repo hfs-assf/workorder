@@ -15,6 +15,7 @@ import {
   TextArea,
   toast,
 } from "@/components/ui";
+import { useCurrentUser } from "@/features/auth";
 import {
   ESTIMATION_FORMS,
   EstimationKind,
@@ -25,7 +26,6 @@ import {
 } from "@/features/create";
 import { FACILITY_META } from "@/features/shared";
 import { useForm } from "@/hooks/use-form";
-import { useCurrentUser } from "@/store/user";
 import { fromProfile, required } from "@/utils/form";
 
 /** One screen for all 4 estimation forms; `kind` in the URL picks the config. */

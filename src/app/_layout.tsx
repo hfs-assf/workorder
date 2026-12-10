@@ -1,5 +1,6 @@
 import { Toaster } from "@/components/ui";
 import { FONT_FILES } from "@/constants/fonts";
+import { restoreSession } from "@/features/auth";
 import { useTheme } from "@/hooks/use-theme";
 import { loadThemeMode } from "@/store/theme-mode";
 import { useFonts } from "expo-font";
@@ -8,7 +9,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 
-// Keep the splash screen up until fonts are ready (must be called at module scope)
+// Keep the splash screen up until everything below is ready (must be called at module scope)
 SplashScreen.preventAutoHideAsync();
 
 /**
@@ -20,14 +21,16 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const t = useTheme();
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
-  const [themeLoaded, setThemeLoaded] = useState(false);
+  const [storageLoaded, setStorageLoaded] = useState(false);
 
-  // Apply the saved Light/Dark/System choice before the first screen shows (no flash)
+  // Before the first screen shows: the saved Light/Dark choice (no flash) and the saved login
   useEffect(() => {
-    loadThemeMode().finally(() => setThemeLoaded(true));
+    Promise.all([loadThemeMode(), restoreSession()]).finally(() =>
+      setStorageLoaded(true),
+    );
   }, []);
 
-  const ready = (fontsLoaded || !!fontError) && themeLoaded;
+  const ready = (fontsLoaded || !!fontError) && storageLoaded;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

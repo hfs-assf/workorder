@@ -15,8 +15,8 @@ import {
   Stack,
   Switch,
 } from "@/components/ui";
+import { useCurrentUser, userSummary } from "@/features/auth";
 import { setThemeMode, ThemeMode, useThemeMode } from "@/store/theme-mode";
-import { useCurrentUser, userSummary } from "@/store/user";
 
 const THEME_OPTIONS: Option<ThemeMode>[] = [
   { value: "light", label: "Light", icon: "sunny-outline" },

@@ -9,6 +9,7 @@ import {
   TextArea,
   toast,
 } from "@/components/ui";
+import { useCurrentUser } from "@/features/auth";
 import {
   CHECKING_LOCATIONS,
   submitMaintenance,
@@ -17,7 +18,6 @@ import {
   useCloseCreateFlow,
 } from "@/features/create";
 import { useForm } from "@/hooks/use-form";
-import { useCurrentUser } from "@/store/user";
 import { fromProfile, required } from "@/utils/form";
 import { PickedImage } from "@/utils/image-picker";
 
