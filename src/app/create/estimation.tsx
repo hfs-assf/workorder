@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import { FormScreen } from "@/components/navigation";
 import {
@@ -23,14 +23,9 @@ import {
   useAreas,
   useCloseCreateFlow,
 } from "@/features/create";
+import { useForm } from "@/hooks/use-form";
 import { useCurrentUser } from "@/store/user";
-
-type Errors = Partial<
-  Record<
-    "requester" | "workdayId" | "checkIn" | "checkOut" | "area" | "photos",
-    string
-  >
->;
+import { fromProfile, required } from "@/utils/form";
 
 /** One screen for all 4 estimation forms; `kind` in the URL picks the config. */
 export default function EstimationFormScreen() {
@@ -44,29 +39,60 @@ export default function EstimationFormScreen() {
     config?.facility ?? "house",
   );
 
-  // Pre-fill from the profile. Area only if the user's own area is in this form's list (same house/mess type).
+  const { values, set, prefill, errors, saving, submit } = useForm({
+    initial: {
+      requester: user?.name ?? "",
+      workdayId: user?.workdayId ?? "",
+      checkIn: null as Date | null,
+      checkOut: null as Date | null,
+      area: null as string | null,
+      reference: "",
+      remarks: "",
+      photos: [newPhotoSlot()] as PhotoSlot[],
+    },
+    validate: (v) => ({
+      requester: required(v.requester, "Enter the requester"),
+      workdayId: required(v.workdayId, "Enter the Workday ID"),
+      checkIn: required(v.checkIn, "Choose the last check-in date"),
+      checkOut:
+        required(v.checkOut, "Choose the last check-out date") ??
+        (v.checkIn && v.checkOut! < v.checkIn
+          ? "Check-out must be on or after check-in"
+          : undefined),
+      area: required(v.area, "Choose the area"),
+      photos: v.photos.some((p) => p.images.length > 0)
+        ? undefined
+        : "Add at least one photo",
+    }),
+    // Safe: the form only shows when `kind` is valid, and validate() checked the dates and area
+    onSubmit: (v) =>
+      submitEstimation({
+        ...v,
+        kind: kind as EstimationKind,
+        checkIn: v.checkIn!,
+        checkOut: v.checkOut!,
+        area: v.area!,
+      }),
+    onSuccess: (v) => {
+      toast.success("Estimation sent", {
+        message: `${config?.title} · ${v.area}`,
+      });
+      closeFlow(); // close the whole create flow
+    },
+    errorTitle: "Couldn't send the estimation",
+  });
+
+  // Pre-fill the area from the profile once the list has loaded (only if it's in this form's list)
   const profileArea =
     user && areas.some((a) => a.value === user.area.name)
       ? user.area.name
       : null;
-
-  // Form state (starts with the profile values; the user can still change them)
-  const [requester, setRequester] = useState(user?.name ?? "");
-  const [workdayId, setWorkdayId] = useState(user?.workdayId ?? "");
-  const [checkIn, setCheckIn] = useState<Date | null>(null);
-  const [checkOut, setCheckOut] = useState<Date | null>(null);
-  const [remarks, setRemarks] = useState("");
-  const [area, setArea] = useState<string | null>(null);
-  const [reference, setReference] = useState("");
-  const [photos, setPhotos] = useState<PhotoSlot[]>([newPhotoSlot()]);
-  const [errors, setErrors] = useState<Errors>({});
-  const [saving, setSaving] = useState(false);
-
-  // The area list arrives a moment later, so pre-fill the area once it's here (unless the user already chose one)
   useEffect(() => {
-    if (profileArea) setArea((current) => current ?? profileArea);
+    if (profileArea) prefill("area", profileArea);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileArea]);
 
+  // ── All hooks are above this line ──────────────────────────────────────
   if (!config) {
     return (
       <Screen>
@@ -78,74 +104,11 @@ export default function EstimationFormScreen() {
       </Screen>
     );
   }
-  const form = config;
-
-  /** Hint under a pre-filled field, so users know where the value came from */
-  const fromProfile = (
-    value: string | null,
-    original: string | null | undefined,
-  ) =>
-    original && value === original
-      ? "From your profile · you can change it"
-      : undefined;
-
-  /** Clear a field's error as soon as the user fixes it */
-  const clear = (key: keyof Errors) =>
-    errors[key] && setErrors((e) => ({ ...e, [key]: undefined }));
-
-  const validate = (): Errors => ({
-    requester: requester.trim() ? undefined : "Enter the requester",
-    workdayId: workdayId.trim() ? undefined : "Enter the Workday ID",
-    checkIn: checkIn ? undefined : "Choose the last check-in date",
-    checkOut: !checkOut
-      ? "Choose the last check-out date"
-      : checkIn && checkOut < checkIn
-        ? "Check-out must be on or after check-in"
-        : undefined,
-    area: area ? undefined : "Choose the area",
-    photos: photos.some((p) => p.images.length > 0)
-      ? undefined
-      : "Add at least one photo",
-  });
-
-  const submit = async () => {
-    const found = validate();
-    setErrors(found);
-    if (Object.values(found).some(Boolean)) {
-      toast.error("Some fields need attention", {
-        message: "Check the fields marked in red.",
-      });
-      return;
-    }
-    setSaving(true);
-    try {
-      await submitEstimation({
-        kind: kind as EstimationKind, // safe: the screen already checked it with isEstimationKind
-        requester,
-        workdayId,
-        checkIn: checkIn!, // safe: validate() made sure both dates are set
-        checkOut: checkOut!,
-        area: area!,
-        reference,
-        remarks,
-        photos,
-      });
-      toast.success("Estimation sent", { message: `${form.title} · ${area}` });
-      closeFlow(); // close the whole create flow
-    } catch {
-      // Keep the form open with everything filled in, so the user can simply try again
-      toast.error("Couldn't send the estimation", {
-        message: "Check your connection and tap Submit again.",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <FormScreen
-      title={form.title}
-      subtitle={form.description}
+      title={config.title}
+      subtitle={config.description}
       submitLabel="Send estimation"
       saving={saving}
       onSubmit={submit}
@@ -155,25 +118,19 @@ export default function EstimationFormScreen() {
         <AppInput
           label="Requester"
           placeholder="Full name"
-          value={requester}
-          onChangeText={(v) => {
-            setRequester(v);
-            clear("requester");
-          }}
+          value={values.requester}
+          onChangeText={set("requester")}
           error={errors.requester}
-          hint={fromProfile(requester, user?.name)}
+          hint={fromProfile(values.requester, user?.name)}
         />
         <AppInput
           label="Workday ID"
           placeholder="e.g. 10234567"
           keyboardType="number-pad"
-          value={workdayId}
-          onChangeText={(v) => {
-            setWorkdayId(v);
-            clear("workdayId");
-          }}
+          value={values.workdayId}
+          onChangeText={set("workdayId")}
           error={errors.workdayId}
-          hint={fromProfile(workdayId, user?.workdayId)}
+          hint={fromProfile(values.workdayId, user?.workdayId)}
         />
       </FormSection>
 
@@ -184,22 +141,16 @@ export default function EstimationFormScreen() {
       >
         <DatePicker
           label="Last check-in date"
-          value={checkIn}
+          value={values.checkIn}
           maxDate={new Date()}
-          onChange={(d) => {
-            setCheckIn(d);
-            clear("checkIn");
-          }}
+          onChange={set("checkIn")}
           error={errors.checkIn}
         />
         <DatePicker
           label="Last check-out date"
-          value={checkOut}
-          minDate={checkIn ?? undefined}
-          onChange={(d) => {
-            setCheckOut(d);
-            clear("checkOut");
-          }}
+          value={values.checkOut}
+          minDate={values.checkIn ?? undefined}
+          onChange={set("checkOut")}
           error={errors.checkOut}
         />
       </FormSection>
@@ -208,36 +159,33 @@ export default function EstimationFormScreen() {
         <Select
           label="Area"
           placeholder={
-            areasLoading ? "Loading areas…" : `e.g. ${form.areaExample}`
+            areasLoading ? "Loading areas…" : `e.g. ${config.areaExample}`
           }
           disabled={areasLoading}
           leftIcon={
-            form.facility === "house" ? "home-outline" : "restaurant-outline"
+            config.facility === "house" ? "home-outline" : "restaurant-outline"
           }
           sheetTitle="Choose area"
           options={areas}
           searchable // type "GG-25" or "C6" to find it fast
-          value={area}
-          onChange={(v) => {
-            setArea(v);
-            clear("area");
-          }}
+          value={values.area}
+          onChange={set("area")}
           error={errors.area}
-          hint={fromProfile(area, profileArea)}
+          hint={fromProfile(values.area, profileArea)}
         />
         <AppInput
           label="Estimation reference"
           placeholder="e.g. EST-2026-0142"
-          value={reference}
-          onChangeText={setReference}
+          value={values.reference}
+          onChangeText={set("reference")}
           hint="Optional"
         />
-        {form.hasRemarks ? (
+        {config.hasRemarks ? (
           <TextArea
             label="Remarks"
             placeholder="What extra work is needed?"
-            value={remarks}
-            onChangeText={setRemarks}
+            value={values.remarks}
+            onChangeText={set("remarks")}
             maxLength={500}
             rows={3}
           />
@@ -250,11 +198,8 @@ export default function EstimationFormScreen() {
         description="Name each photo by the room, e.g. Ruang tamu, Dapur."
       >
         <PhotoSlotsField
-          value={photos}
-          onChange={(v) => {
-            setPhotos(v);
-            clear("photos");
-          }}
+          value={values.photos}
+          onChange={set("photos")}
           labelPlaceholder="e.g. Ruang tamu"
           error={errors.photos}
         />

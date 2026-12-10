@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import { FormScreen } from "@/components/navigation";
 import {
@@ -16,105 +16,66 @@ import {
   useAreas,
   useCloseCreateFlow,
 } from "@/features/create";
+import { useForm } from "@/hooks/use-form";
 import { useCurrentUser } from "@/store/user";
+import { fromProfile, required } from "@/utils/form";
 import { PickedImage } from "@/utils/image-picker";
-
-type Errors = Partial<
-  Record<
-    "workdayId" | "name" | "phone" | "area" | "category" | "location",
-    string
-  >
->;
 
 const PHONE = /^(\+?62|0)8\d{7,12}$/; // Indonesian mobile: 08… or +628…
 
 export default function MaintenanceFormScreen() {
   const closeFlow = useCloseCreateFlow();
   const user = useCurrentUser();
-
-  // All areas (houses and messes), loaded once
   const { areas, loading: areasLoading } = useAreas("all");
 
-  // Pre-fill from the profile (the user can still change everything)
+  const { values, set, prefill, errors, saving, submit } = useForm({
+    initial: {
+      workdayId: user?.workdayId ?? "",
+      name: user?.name ?? "",
+      phone: user?.phone ?? "",
+      area: null as string | null,
+      category: null as string | null,
+      location: null as string | null,
+      remarks: "",
+      photos: [] as PickedImage[],
+    },
+    validate: (v) => ({
+      workdayId: required(v.workdayId, "Enter your Workday ID"),
+      name: required(v.name, "Enter your name"),
+      phone: PHONE.test(v.phone.replace(/[\s-]/g, ""))
+        ? undefined
+        : "Use a mobile number, e.g. 0812 3456 7890",
+      area: required(v.area, "Choose the area"),
+      category: required(v.category, "Choose what needs fixing"),
+      location: required(v.location, "Choose where it is"),
+    }),
+    // `!` is safe: validate() already checked these are chosen
+    onSubmit: (v) =>
+      submitMaintenance({
+        ...v,
+        area: v.area!,
+        category: v.category!,
+        location: v.location!,
+      }),
+    onSuccess: (v) => {
+      const category = UNIT_CATEGORIES.find(
+        (c) => c.value === v.category,
+      )?.label;
+      toast.success("Request sent", { message: `${category} · ${v.area}` });
+      closeFlow();
+    },
+    errorTitle: "Couldn't send the request",
+  });
+
+  // Pre-fill the area from the profile once the list has loaded (only if it's in the list)
   const profileArea =
     user && areas.some((a) => a.value === user.area.name)
       ? user.area.name
       : null;
-
-  const [workdayId, setWorkdayId] = useState(user?.workdayId ?? "");
-  const [name, setName] = useState(user?.name ?? "");
-  const [phone, setPhone] = useState(user?.phone ?? "");
-  const [area, setArea] = useState<string | null>(null);
-  const [category, setCategory] = useState<string | null>(null);
-  const [location, setLocation] = useState<string | null>(null);
-  const [remarks, setRemarks] = useState("");
-  const [files, setFiles] = useState<PickedImage[]>([]);
-  const [errors, setErrors] = useState<Errors>({});
-  const [saving, setSaving] = useState(false);
-
-  // The area list arrives a moment later, so pre-fill the area once it's here (unless the user already chose one)
   useEffect(() => {
-    if (profileArea) setArea((current) => current ?? profileArea);
+    if (profileArea) prefill("area", profileArea);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileArea]);
-
-  /** Hint under a pre-filled field, so users know where the value came from */
-  const fromProfile = (
-    value: string | null,
-    original: string | null | undefined,
-  ) =>
-    original && value === original
-      ? "From your profile · you can change it"
-      : undefined;
-
-  const clear = (key: keyof Errors) =>
-    errors[key] && setErrors((e) => ({ ...e, [key]: undefined }));
-
-  const validate = (): Errors => ({
-    workdayId: workdayId.trim() ? undefined : "Enter your Workday ID",
-    name: name.trim() ? undefined : "Enter your name",
-    phone: PHONE.test(phone.replace(/[\s-]/g, ""))
-      ? undefined
-      : "Use a mobile number, e.g. 0812 3456 7890",
-    area: area ? undefined : "Choose the area",
-    category: category ? undefined : "Choose what needs fixing",
-    location: location ? undefined : "Choose where it is",
-  });
-
-  const submit = async () => {
-    const found = validate();
-    setErrors(found);
-    if (Object.values(found).some(Boolean)) {
-      toast.error("Some fields need attention", {
-        message: "Check the fields marked in red.",
-      });
-      return;
-    }
-    setSaving(true);
-    try {
-      await submitMaintenance({
-        workdayId,
-        name,
-        phone,
-        area: area!, // safe: validate() made sure these are chosen
-        category: category!,
-        location: location!,
-        remarks,
-        photos: files,
-      });
-      const categoryLabel = UNIT_CATEGORIES.find(
-        (c) => c.value === category,
-      )?.label;
-      toast.success("Request sent", { message: `${categoryLabel} · ${area}` });
-      closeFlow();
-    } catch {
-      // Keep the form open with everything filled in, so the user can simply try again
-      toast.error("Couldn't send the request", {
-        message: "Check your connection and tap Submit again.",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <FormScreen
@@ -130,39 +91,31 @@ export default function MaintenanceFormScreen() {
           label="Workday ID"
           placeholder="e.g. 10234567"
           keyboardType="number-pad"
-          value={workdayId}
-          onChangeText={(v) => {
-            setWorkdayId(v);
-            clear("workdayId");
-          }}
+          value={values.workdayId}
+          onChangeText={set("workdayId")}
           error={errors.workdayId}
-          hint={fromProfile(workdayId, user?.workdayId)}
+          hint={fromProfile(values.workdayId, user?.workdayId)}
         />
         <AppInput
           label="Name"
           placeholder="Full name"
           autoCapitalize="words"
-          value={name}
-          onChangeText={(v) => {
-            setName(v);
-            clear("name");
-          }}
+          value={values.name}
+          onChangeText={set("name")}
           error={errors.name}
-          hint={fromProfile(name, user?.name)}
+          hint={fromProfile(values.name, user?.name)}
         />
         <AppInput
           label="Contact number"
           placeholder="0812 3456 7890"
           leftIcon="call-outline"
           keyboardType="phone-pad"
-          value={phone}
-          onChangeText={(v) => {
-            setPhone(v);
-            clear("phone");
-          }}
+          value={values.phone}
+          onChangeText={set("phone")}
           error={errors.phone}
           hint={
-            fromProfile(phone, user?.phone) ?? "So the technician can reach you"
+            fromProfile(values.phone, user?.phone) ??
+            "So the technician can reach you"
           }
         />
       </FormSection>
@@ -176,13 +129,10 @@ export default function MaintenanceFormScreen() {
           sheetTitle="Choose area"
           options={areas}
           searchable
-          value={area}
-          onChange={(v) => {
-            setArea(v);
-            clear("area");
-          }}
+          value={values.area}
+          onChange={set("area")}
           error={errors.area}
-          hint={fromProfile(area, profileArea)}
+          hint={fromProfile(values.area, profileArea)}
         />
         <Select
           label="Unit category"
@@ -190,11 +140,8 @@ export default function MaintenanceFormScreen() {
           leftIcon="grid-outline"
           sheetTitle="What needs fixing?"
           options={UNIT_CATEGORIES}
-          value={category}
-          onChange={(v) => {
-            setCategory(v);
-            clear("category");
-          }}
+          value={values.category}
+          onChange={set("category")}
           error={errors.category}
         />
         <Select
@@ -203,18 +150,15 @@ export default function MaintenanceFormScreen() {
           leftIcon="navigate-outline"
           sheetTitle="Which room?"
           options={CHECKING_LOCATIONS}
-          value={location}
-          onChange={(v) => {
-            setLocation(v);
-            clear("location");
-          }}
+          value={values.location}
+          onChange={set("location")}
           error={errors.location}
         />
         <TextArea
           label="Remarks"
           placeholder="Describe the problem, e.g. AC drips water and smells"
-          value={remarks}
-          onChangeText={setRemarks}
+          value={values.remarks}
+          onChangeText={set("remarks")}
           maxLength={500}
           rows={3}
         />
@@ -226,8 +170,8 @@ export default function MaintenanceFormScreen() {
         description="Photos help the technician bring the right tools."
       >
         <ImageUploadField
-          value={files}
-          onChange={setFiles}
+          value={values.photos}
+          onChange={set("photos")}
           multiple
           maxCount={10}
           maxSizeMB={5}
