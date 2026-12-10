@@ -11,7 +11,9 @@ import {
 } from "@/components/ui";
 import { daysFromToday, formatRelative } from "@/utils/date";
 
-import { FACILITY_ICON, PRIORITY_META, STATUS_META, WorkOrder } from "./types";
+import { FACILITY_META, PRIORITY_META } from "@/features/shared";
+
+import { STATUS_META, WorkOrder } from "./types";
 
 type Props = { item: WorkOrder; onOpen: () => void };
 
@@ -58,7 +60,11 @@ export function WorkOrderCard({ item, onOpen }: Props) {
 
       {/* 3. Where */}
       <Row gap="xs">
-        <Icon name={FACILITY_ICON[item.facility]} size={14} color="textMuted" />
+        <Icon
+          name={FACILITY_META[item.facility].icon}
+          size={14}
+          color="textMuted"
+        />
         <AppText
           variant="caption"
           color="textMuted"

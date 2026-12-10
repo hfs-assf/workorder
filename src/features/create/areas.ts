@@ -7,10 +7,9 @@
  */
 import { useEffect, useState } from "react";
 
-import type { IconName, Option } from "@/components/ui";
+import type { Option } from "@/components/ui";
+import { Facility, FACILITY_META } from "@/features/shared";
 import { api, fakeDelay, USE_MOCK } from "@/lib/api";
-
-import { Facility } from "./forms";
 
 // ── Mock lists (used until the API is ready) ───────────────────────────────
 const HOUSE_AREAS = [
@@ -35,14 +34,13 @@ const MESS_AREAS = [
   "Mess C8",
 ];
 
-const ICON: Record<Facility, IconName> = {
-  house: "home-outline",
-  mess: "restaurant-outline",
-};
-
 /** Area names → options ready for <Select options={…} /> */
 const toOptions = (names: string[], facility: Facility): Option<string>[] =>
-  names.map((name) => ({ value: name, label: name, icon: ICON[facility] }));
+  names.map((name) => ({
+    value: name,
+    label: name,
+    icon: FACILITY_META[facility].icon,
+  }));
 
 // ── Loading ────────────────────────────────────────────────────────────────
 

@@ -9,11 +9,8 @@ import {
   SectionHeader,
   Stack,
 } from "@/components/ui";
-import {
-  ESTIMATION_FORMS,
-  EstimationKind,
-  FACILITY_ICON,
-} from "@/features/create";
+import { ESTIMATION_FORMS, EstimationKind } from "@/features/create";
+import { FACILITY_META } from "@/features/shared";
 
 /** Display order: Original before Additional, House before Mess */
 const ESTIMATION_ORDER: EstimationKind[] = [
@@ -71,7 +68,7 @@ export default function CreateChooserScreen() {
             return (
               <ListItem
                 key={kind}
-                icon={FACILITY_ICON[form.facility]}
+                icon={FACILITY_META[form.facility].icon}
                 iconColor={
                   kind.startsWith("additional") ? "warning" : "primary"
                 }

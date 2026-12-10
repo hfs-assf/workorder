@@ -23,6 +23,7 @@ import {
   useAreas,
   useCloseCreateFlow,
 } from "@/features/create";
+import { FACILITY_META } from "@/features/shared";
 import { useForm } from "@/hooks/use-form";
 import { useCurrentUser } from "@/store/user";
 import { fromProfile, required } from "@/utils/form";
@@ -162,9 +163,7 @@ export default function EstimationFormScreen() {
             areasLoading ? "Loading areas…" : `e.g. ${config.areaExample}`
           }
           disabled={areasLoading}
-          leftIcon={
-            config.facility === "house" ? "home-outline" : "restaurant-outline"
-          }
+          leftIcon={FACILITY_META[config.facility].icon}
           sheetTitle="Choose area"
           options={areas}
           searchable // type "GG-25" or "C6" to find it fast

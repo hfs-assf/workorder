@@ -3,30 +3,16 @@ import {
   AppText,
   Avatar,
   Badge,
-  BadgeTone,
   Card,
   Icon,
-  IconName, // ← FIX 1: added
   Row,
   Spacer,
   Stack,
 } from "@/components/ui";
+import { FACILITY_META, PRIORITY_META } from "@/features/shared";
 import { daysFromToday, formatRelative, timeAgo } from "@/utils/date";
 
-import { Facility, PendingAck, Priority } from "./types";
-
-const PRIORITY: Record<Priority, { label: string; tone: BadgeTone }> = {
-  low: { label: "Low", tone: "neutral" },
-  medium: { label: "Medium", tone: "primary" },
-  high: { label: "High", tone: "warning" },
-  urgent: { label: "Urgent", tone: "danger" },
-};
-
-/** Icon for each kind of building, so the user sees at a glance where the job is */
-const FACILITY: Record<Facility, { icon: IconName }> = {
-  house: { icon: "home-outline" },
-  mess: { icon: "restaurant-outline" },
-};
+import { PendingAck } from "./types";
 
 type Props = {
   item: PendingAck;
@@ -36,8 +22,8 @@ type Props = {
 
 /** A new assignment: what, where, who sent it, when it's due → one clear "Acknowledge" button. */
 export function PendingAckCard({ item, onAcknowledge, onOpen }: Props) {
-  const priority = PRIORITY[item.priority];
-  const facility = FACILITY[item.facility];
+  const priority = PRIORITY_META[item.priority];
+  const facility = FACILITY_META[item.facility];
   const dueIn = daysFromToday(item.dueAt);
   const dueColor = dueIn < 0 ? "danger" : dueIn === 0 ? "warning" : "textMuted";
 

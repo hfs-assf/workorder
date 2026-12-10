@@ -2,9 +2,8 @@
  * The forms that the (+) button can open.
  * The 4 estimation forms share ONE screen; this config is the only difference between them.
  */
-import type { IconName, Option } from "@/components/ui";
-
-export type Facility = "house" | "mess";
+import type { Option } from "@/components/ui";
+import type { Facility } from "@/features/shared";
 
 export type EstimationKind =
   | "additional-house"
@@ -97,8 +96,3 @@ export const CHECKING_LOCATIONS: Option<string>[] = [
   { value: "drying-space", label: "Drying Space" },
   { value: "other", label: "Other" },
 ];
-
-export const FACILITY_ICON: Record<Facility, IconName> = {
-  house: "home-outline",
-  mess: "restaurant-outline",
-};

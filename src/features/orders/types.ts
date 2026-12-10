@@ -1,8 +1,8 @@
 import type { BadgeTone, IconName } from "@/components/ui";
 
 export type OrderStatus = "open" | "in-progress" | "on-hold" | "done";
-export type Priority = "low" | "medium" | "high" | "urgent";
-export type Facility = "house" | "mess";
+
+import type { Facility, Priority } from "@/features/shared";
 
 /** A maintenance work order for a house or mess unit */
 export type WorkOrder = {

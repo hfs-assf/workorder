@@ -1,8 +1,4 @@
-export type Priority = "low" | "medium" | "high" | "urgent";
-
-/** Which kind of building the job is in */
-export type Facility = "house" | "mess";
-
+import type { Facility, Priority } from "@/features/shared";
 /** A work order assigned to me that I haven't confirmed yet */
 export type PendingAck = {
   id: string; // WO-1031

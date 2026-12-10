@@ -15,21 +15,18 @@ import {
 } from "@/components/ui";
 import {
   acknowledge,
-  Facility,
   PendingAckCard,
-  Priority,
   restorePending,
   usePendingAcks,
 } from "@/features/home";
+import {
+  byPriority,
+  FACILITIES,
+  Facility,
+  FACILITY_META,
+} from "@/features/shared";
 
 type Filter = "all" | Facility;
-
-const PRIORITY_RANK: Record<Priority, number> = {
-  urgent: 0,
-  high: 1,
-  medium: 2,
-  low: 3,
-};
 
 /** Full list of work assigned to me that I still need to acknowledge. Most urgent first. */
 export default function PendingScreen() {
@@ -41,9 +38,7 @@ export default function PendingScreen() {
       all
         .filter((i) => filter === "all" || i.facility === filter)
         .sort(
-          (a, b) =>
-            PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
-            a.dueAt.getTime() - b.dueAt.getTime(),
+          (a, b) => byPriority(a, b) || a.dueAt.getTime() - b.dueAt.getTime(),
         ),
     [all, filter],
   );
@@ -83,18 +78,12 @@ export default function PendingScreen() {
           onChange={setFilter}
           options={[
             { value: "all", label: "All", count: all.length },
-            {
-              value: "house",
-              label: "House",
-              icon: "home-outline",
-              count: all.filter((i) => i.facility === "house").length,
-            },
-            {
-              value: "mess",
-              label: "Mess",
-              icon: "restaurant-outline",
-              count: all.filter((i) => i.facility === "mess").length,
-            },
+            ...FACILITIES.map((f) => ({
+              value: f,
+              label: FACILITY_META[f].label,
+              icon: FACILITY_META[f].icon,
+              count: all.filter((i) => i.facility === f).length,
+            })),
           ]}
         />
 

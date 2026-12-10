@@ -12,10 +12,10 @@ import {
 import {
   fetchWorkOrders,
   OrderStatus,
-  PRIORITY_META,
   STATUS_META,
   WorkOrderCard,
 } from "@/features/orders";
+import { byPriority } from "@/features/shared";
 import { useLoad } from "@/hooks/use-load";
 
 type Filter = "all" | OrderStatus;
@@ -44,7 +44,7 @@ export default function OrdersScreen() {
         .sort(
           (a, b) =>
             STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
-            PRIORITY_META[a.priority].rank - PRIORITY_META[b.priority].rank ||
+            byPriority(a, b) ||
             a.dueAt.getTime() - b.dueAt.getTime(),
         ),
     [orders, filter],
