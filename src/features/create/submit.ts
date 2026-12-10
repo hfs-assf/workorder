@@ -103,3 +103,43 @@ export async function submitEstimation(input: EstimationInput) {
 
   await upload("/estimations", form);
 }
+
+// ── Maintenance ────────────────────────────────────────────────────────────
+
+export type MaintenanceInput = {
+  workdayId: string;
+  name: string;
+  phone: string;
+  area: string;
+  /** value from UNIT_CATEGORIES, e.g. "air-conditioner" */
+  category: string;
+  /** value from CHECKING_LOCATIONS, e.g. "main-bedroom" */
+  location: string;
+  remarks: string;
+  photos: PickedImage[];
+};
+
+/** Send a maintenance request with its photos. Throws if it fails, so the form can show an error. */
+export async function submitMaintenance(input: MaintenanceInput) {
+  const fields = {
+    workdayId: input.workdayId.trim(),
+    name: input.name.trim(),
+    phone: input.phone.replace(/[\s-]/g, ""), // "0812 3456-7890" → "081234567890"
+    area: input.area,
+    category: input.category,
+    location: input.location,
+    remarks: input.remarks.trim(),
+  };
+
+  if (USE_MOCK) {
+    await fakeDelay(1200);
+    logForm("POST /maintenance-requests", fields, input.photos.length);
+    return;
+  }
+
+  const form = new FormData();
+  Object.entries(fields).forEach(([key, value]) => form.append(key, value));
+  input.photos.forEach((image) => form.append("photos", asFile(image)));
+
+  await upload("/maintenance-requests", form);
+}

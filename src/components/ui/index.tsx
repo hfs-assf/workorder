@@ -16,6 +16,7 @@ export * from "./Icon";
 export * from "./IconButton";
 export * from "./ImageUploadFile";
 export * from "./ListItem";
+export * from "./LoadView";
 export * from "./PhotoSlotsField";
 export * from "./PressableScale";
 export * from "./RadioGroup";

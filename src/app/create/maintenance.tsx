@@ -1,22 +1,17 @@
-import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform } from "react-native";
 
-import { AppHeader } from "@/components/navigation";
+import { FormScreen } from "@/components/navigation";
 import {
-  AppButton,
   AppInput,
   FormSection,
-  IconButton,
   ImageUploadField,
-  Screen,
   Select,
-  Stack,
   TextArea,
   toast,
 } from "@/components/ui";
 import {
   CHECKING_LOCATIONS,
+  submitMaintenance,
   UNIT_CATEGORIES,
   useAreas,
   useCloseCreateFlow,
@@ -37,7 +32,9 @@ export default function MaintenanceFormScreen() {
   const closeFlow = useCloseCreateFlow();
   const user = useCurrentUser();
 
+  // All areas (houses and messes), loaded once
   const { areas, loading: areasLoading } = useAreas("all");
+
   // Pre-fill from the profile (the user can still change everything)
   const profileArea =
     user && areas.some((a) => a.value === user.area.name)
@@ -55,6 +52,7 @@ export default function MaintenanceFormScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
 
+  // The area list arrives a moment later, so pre-fill the area once it's here (unless the user already chose one)
   useEffect(() => {
     if (profileArea) setArea((current) => current ?? profileArea);
   }, [profileArea]);
@@ -92,154 +90,149 @@ export default function MaintenanceFormScreen() {
       return;
     }
     setSaving(true);
-    await new Promise((r) => setTimeout(r, 800)); // stand-in for the API call (Step 6)
-    setSaving(false);
-    const categoryLabel = UNIT_CATEGORIES.find(
-      (c) => c.value === category,
-    )?.label;
-    toast.success("Request sent", { message: `${categoryLabel} · ${area}` });
-    closeFlow();
+    try {
+      await submitMaintenance({
+        workdayId,
+        name,
+        phone,
+        area: area!, // safe: validate() made sure these are chosen
+        category: category!,
+        location: location!,
+        remarks,
+        photos: files,
+      });
+      const categoryLabel = UNIT_CATEGORIES.find(
+        (c) => c.value === category,
+      )?.label;
+      toast.success("Request sent", { message: `${categoryLabel} · ${area}` });
+      closeFlow();
+    } catch {
+      // Keep the form open with everything filled in, so the user can simply try again
+      toast.error("Couldn't send the request", {
+        message: "Check your connection and tap Submit again.",
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <Screen
-      scroll
-      header={
-        <AppHeader
-          safeTop={Platform.OS !== "ios"} // Android: full-screen modal → needs status-bar space
-          title="Maintenance request"
-          subtitle="Report something broken"
-          onBack={() => router.back()}
-          right={
-            <IconButton
-              icon="close"
-              variant="ghost"
-              accessibilityLabel="Close"
-              onPress={closeFlow}
-            />
+    <FormScreen
+      title="Maintenance request"
+      subtitle="Report something broken"
+      submitLabel="Send request"
+      saving={saving}
+      onSubmit={submit}
+      onClose={closeFlow}
+    >
+      <FormSection icon="person-outline" title="Your details">
+        <AppInput
+          label="Workday ID"
+          placeholder="e.g. 10234567"
+          keyboardType="number-pad"
+          value={workdayId}
+          onChangeText={(v) => {
+            setWorkdayId(v);
+            clear("workdayId");
+          }}
+          error={errors.workdayId}
+          hint={fromProfile(workdayId, user?.workdayId)}
+        />
+        <AppInput
+          label="Name"
+          placeholder="Full name"
+          autoCapitalize="words"
+          value={name}
+          onChangeText={(v) => {
+            setName(v);
+            clear("name");
+          }}
+          error={errors.name}
+          hint={fromProfile(name, user?.name)}
+        />
+        <AppInput
+          label="Contact number"
+          placeholder="0812 3456 7890"
+          leftIcon="call-outline"
+          keyboardType="phone-pad"
+          value={phone}
+          onChangeText={(v) => {
+            setPhone(v);
+            clear("phone");
+          }}
+          error={errors.phone}
+          hint={
+            fromProfile(phone, user?.phone) ?? "So the technician can reach you"
           }
         />
-      }
-    >
-      <Stack gap="lg">
-        <FormSection icon="person-outline" title="Your details">
-          <AppInput
-            label="Workday ID"
-            placeholder="e.g. 10234567"
-            keyboardType="number-pad"
-            value={workdayId}
-            onChangeText={(v) => {
-              setWorkdayId(v);
-              clear("workdayId");
-            }}
-            error={errors.workdayId}
-            hint={fromProfile(workdayId, user?.workdayId)}
-          />
-          <AppInput
-            label="Name"
-            placeholder="Full name"
-            autoCapitalize="words"
-            value={name}
-            onChangeText={(v) => {
-              setName(v);
-              clear("name");
-            }}
-            error={errors.name}
-            hint={fromProfile(name, user?.name)}
-          />
-          <AppInput
-            label="Contact number"
-            placeholder="0812 3456 7890"
-            leftIcon="call-outline"
-            keyboardType="phone-pad"
-            value={phone}
-            onChangeText={(v) => {
-              setPhone(v);
-              clear("phone");
-            }}
-            error={errors.phone}
-            hint={
-              fromProfile(phone, user?.phone) ??
-              "So the technician can reach you"
-            }
-          />
-        </FormSection>
+      </FormSection>
 
-        <FormSection icon="build-outline" title="The problem">
-          <Select
-            label="Area"
-            placeholder={areasLoading ? "Loading areas…" : "e.g. Mess C6"}
-            disabled={areasLoading}
-            leftIcon="location-outline"
-            sheetTitle="Choose area"
-            options={areas}
-            searchable
-            value={area}
-            onChange={(v) => {
-              setArea(v);
-              clear("area");
-            }}
-            error={errors.area}
-            hint={fromProfile(area, profileArea)}
-          />
-          <Select
-            label="Unit category"
-            placeholder="What needs fixing?"
-            leftIcon="grid-outline"
-            sheetTitle="What needs fixing?"
-            options={UNIT_CATEGORIES}
-            value={category}
-            onChange={(v) => {
-              setCategory(v);
-              clear("category");
-            }}
-            error={errors.category}
-          />
-          <Select
-            label="Unit checking location"
-            placeholder="Which room?"
-            leftIcon="navigate-outline"
-            sheetTitle="Which room?"
-            options={CHECKING_LOCATIONS}
-            value={location}
-            onChange={(v) => {
-              setLocation(v);
-              clear("location");
-            }}
-            error={errors.location}
-          />
-          <TextArea
-            label="Remarks"
-            placeholder="Describe the problem, e.g. AC drips water and smells"
-            value={remarks}
-            onChangeText={setRemarks}
-            maxLength={500}
-            rows={3}
-          />
-        </FormSection>
-
-        <FormSection
-          icon="attach-outline"
-          title="Attachments"
-          description="Photos help the technician bring the right tools."
-        >
-          <ImageUploadField
-            value={files}
-            onChange={setFiles}
-            multiple
-            maxCount={10}
-            maxSizeMB={5}
-          />
-        </FormSection>
-
-        <AppButton
-          title="Send request"
-          icon="paper-plane-outline"
-          size="lg"
-          loading={saving}
-          onPress={submit}
+      <FormSection icon="build-outline" title="The problem">
+        <Select
+          label="Area"
+          placeholder={areasLoading ? "Loading areas…" : "e.g. Mess C6"}
+          disabled={areasLoading}
+          leftIcon="location-outline"
+          sheetTitle="Choose area"
+          options={areas}
+          searchable
+          value={area}
+          onChange={(v) => {
+            setArea(v);
+            clear("area");
+          }}
+          error={errors.area}
+          hint={fromProfile(area, profileArea)}
         />
-      </Stack>
-    </Screen>
+        <Select
+          label="Unit category"
+          placeholder="What needs fixing?"
+          leftIcon="grid-outline"
+          sheetTitle="What needs fixing?"
+          options={UNIT_CATEGORIES}
+          value={category}
+          onChange={(v) => {
+            setCategory(v);
+            clear("category");
+          }}
+          error={errors.category}
+        />
+        <Select
+          label="Unit checking location"
+          placeholder="Which room?"
+          leftIcon="navigate-outline"
+          sheetTitle="Which room?"
+          options={CHECKING_LOCATIONS}
+          value={location}
+          onChange={(v) => {
+            setLocation(v);
+            clear("location");
+          }}
+          error={errors.location}
+        />
+        <TextArea
+          label="Remarks"
+          placeholder="Describe the problem, e.g. AC drips water and smells"
+          value={remarks}
+          onChangeText={setRemarks}
+          maxLength={500}
+          rows={3}
+        />
+      </FormSection>
+
+      <FormSection
+        icon="attach-outline"
+        title="Attachments"
+        description="Photos help the technician bring the right tools."
+      >
+        <ImageUploadField
+          value={files}
+          onChange={setFiles}
+          multiple
+          maxCount={10}
+          maxSizeMB={5}
+        />
+      </FormSection>
+    </FormScreen>
   );
 }

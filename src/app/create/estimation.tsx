@@ -1,20 +1,16 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform } from "react-native";
 
-import { AppHeader } from "@/components/navigation";
+import { FormScreen } from "@/components/navigation";
 import {
-  AppButton,
   AppInput,
   DatePicker,
   FormSection,
-  IconButton,
   newPhotoSlot,
   PhotoSlot,
   PhotoSlotsField,
   Screen,
   Select,
-  Stack,
   StateView,
   TextArea,
   toast,
@@ -147,144 +143,122 @@ export default function EstimationFormScreen() {
   };
 
   return (
-    <Screen
-      scroll
-      header={
-        <AppHeader
-          safeTop={Platform.OS !== "ios"} // Android: full-screen modal → needs status-bar space
-          title={form.title}
-          subtitle={form.description}
-          onBack={() => router.back()}
-          right={
-            <IconButton
-              icon="close"
-              variant="ghost"
-              accessibilityLabel="Close"
-              onPress={closeFlow}
-            />
-          }
-        />
-      }
+    <FormScreen
+      title={form.title}
+      subtitle={form.description}
+      submitLabel="Send estimation"
+      saving={saving}
+      onSubmit={submit}
+      onClose={closeFlow}
     >
-      <Stack gap="lg">
-        <FormSection icon="person-outline" title="Requester">
-          <AppInput
-            label="Requester"
-            placeholder="Full name"
-            value={requester}
-            onChangeText={(v) => {
-              setRequester(v);
-              clear("requester");
-            }}
-            error={errors.requester}
-            hint={fromProfile(requester, user?.name)}
-          />
-          <AppInput
-            label="Workday ID"
-            placeholder="e.g. 10234567"
-            keyboardType="number-pad"
-            value={workdayId}
-            onChangeText={(v) => {
-              setWorkdayId(v);
-              clear("workdayId");
-            }}
-            error={errors.workdayId}
-            hint={fromProfile(workdayId, user?.workdayId)}
-          />
-        </FormSection>
-
-        <FormSection
-          icon="calendar-outline"
-          title="Stay dates"
-          description="The resident's most recent stay."
-        >
-          <DatePicker
-            label="Last check-in date"
-            value={checkIn}
-            maxDate={new Date()}
-            onChange={(d) => {
-              setCheckIn(d);
-              clear("checkIn");
-            }}
-            error={errors.checkIn}
-          />
-          <DatePicker
-            label="Last check-out date"
-            value={checkOut}
-            minDate={checkIn ?? undefined}
-            onChange={(d) => {
-              setCheckOut(d);
-              clear("checkOut");
-            }}
-            error={errors.checkOut}
-          />
-        </FormSection>
-
-        <FormSection icon="location-outline" title="Location">
-          <Select
-            label="Area"
-            placeholder={
-              areasLoading ? "Loading areas…" : `e.g. ${form.areaExample}`
-            }
-            disabled={areasLoading}
-            leftIcon={
-              form.facility === "house" ? "home-outline" : "restaurant-outline"
-            }
-            sheetTitle="Choose area"
-            options={areas}
-            searchable // type "GG-25" or "C6" to find it fast
-            value={area}
-            onChange={(v) => {
-              setArea(v);
-              clear("area");
-            }}
-            error={errors.area}
-            hint={fromProfile(area, profileArea)}
-          />
-          <AppInput
-            label="Estimation reference"
-            placeholder="e.g. EST-2026-0142"
-            value={reference}
-            onChangeText={setReference}
-            hint="Optional"
-          />
-          {form.hasRemarks ? (
-            <TextArea
-              label="Remarks"
-              placeholder="What extra work is needed?"
-              value={remarks}
-              onChangeText={setRemarks}
-              maxLength={500}
-              rows={3}
-            />
-          ) : null}
-        </FormSection>
-
-        <FormSection
-          icon="images-outline"
-          title="Photos"
-          description="Name each photo by the room, e.g. Ruang tamu, Dapur."
-        >
-          <PhotoSlotsField
-            value={photos}
-            onChange={(v) => {
-              setPhotos(v);
-              clear("photos");
-            }}
-            labelPlaceholder="e.g. Ruang tamu"
-            error={errors.photos}
-            multiple={true}
-          />
-        </FormSection>
-
-        <AppButton
-          title="Send estimation"
-          icon="paper-plane-outline"
-          size="lg"
-          loading={saving}
-          onPress={submit}
+      <FormSection icon="person-outline" title="Requester">
+        <AppInput
+          label="Requester"
+          placeholder="Full name"
+          value={requester}
+          onChangeText={(v) => {
+            setRequester(v);
+            clear("requester");
+          }}
+          error={errors.requester}
+          hint={fromProfile(requester, user?.name)}
         />
-      </Stack>
-    </Screen>
+        <AppInput
+          label="Workday ID"
+          placeholder="e.g. 10234567"
+          keyboardType="number-pad"
+          value={workdayId}
+          onChangeText={(v) => {
+            setWorkdayId(v);
+            clear("workdayId");
+          }}
+          error={errors.workdayId}
+          hint={fromProfile(workdayId, user?.workdayId)}
+        />
+      </FormSection>
+
+      <FormSection
+        icon="calendar-outline"
+        title="Stay dates"
+        description="The resident's most recent stay."
+      >
+        <DatePicker
+          label="Last check-in date"
+          value={checkIn}
+          maxDate={new Date()}
+          onChange={(d) => {
+            setCheckIn(d);
+            clear("checkIn");
+          }}
+          error={errors.checkIn}
+        />
+        <DatePicker
+          label="Last check-out date"
+          value={checkOut}
+          minDate={checkIn ?? undefined}
+          onChange={(d) => {
+            setCheckOut(d);
+            clear("checkOut");
+          }}
+          error={errors.checkOut}
+        />
+      </FormSection>
+
+      <FormSection icon="location-outline" title="Location">
+        <Select
+          label="Area"
+          placeholder={
+            areasLoading ? "Loading areas…" : `e.g. ${form.areaExample}`
+          }
+          disabled={areasLoading}
+          leftIcon={
+            form.facility === "house" ? "home-outline" : "restaurant-outline"
+          }
+          sheetTitle="Choose area"
+          options={areas}
+          searchable // type "GG-25" or "C6" to find it fast
+          value={area}
+          onChange={(v) => {
+            setArea(v);
+            clear("area");
+          }}
+          error={errors.area}
+          hint={fromProfile(area, profileArea)}
+        />
+        <AppInput
+          label="Estimation reference"
+          placeholder="e.g. EST-2026-0142"
+          value={reference}
+          onChangeText={setReference}
+          hint="Optional"
+        />
+        {form.hasRemarks ? (
+          <TextArea
+            label="Remarks"
+            placeholder="What extra work is needed?"
+            value={remarks}
+            onChangeText={setRemarks}
+            maxLength={500}
+            rows={3}
+          />
+        ) : null}
+      </FormSection>
+
+      <FormSection
+        icon="images-outline"
+        title="Photos"
+        description="Name each photo by the room, e.g. Ruang tamu, Dapur."
+      >
+        <PhotoSlotsField
+          value={photos}
+          onChange={(v) => {
+            setPhotos(v);
+            clear("photos");
+          }}
+          labelPlaceholder="e.g. Ruang tamu"
+          error={errors.photos}
+        />
+      </FormSection>
+    </FormScreen>
   );
 }
