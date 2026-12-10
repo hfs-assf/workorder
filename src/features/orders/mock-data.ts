@@ -1,4 +1,4 @@
-/** Sample work orders for houses and messes, until the API is connected (Step 6). */
+/** Sample data for mock mode. Only api.ts may import this file. */
 import { addDays, startOfDay } from "@/utils/date";
 
 import { WorkOrder } from "./types";

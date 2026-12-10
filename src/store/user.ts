@@ -1,8 +1,8 @@
 /**
  * The logged-in user's profile.
- * For now it's sample data; in Step 4 (Login) setUser() is called with the real profile from the server.
- * Same small-store pattern as theme-mode and toast.
+ * Starts with a sample profile; login replaces it with setUser(), logout sets it to null.
  */
+import type { Facility } from "@/features/shared";
 import { useSyncExternalStore } from "react";
 
 /** What the user is allowed to do in the app */
@@ -22,7 +22,7 @@ export type UserProfile = {
   role: Role;
   avatarUri?: string | null;
   /** Where the user lives / is assigned. Used to pre-fill forms. */
-  area: { facility: "house" | "mess"; name: string };
+  area: { facility: Facility; name: string };
 };
 
 // Sample profile until login exists
@@ -53,4 +53,8 @@ export function useCurrentUser() {
     () => user,
     () => user,
   );
+}
+
+export function userSummary(u: UserProfile) {
+  return `${ROLE_LABEL[u.role]} · ${u.area.name}`;
 }

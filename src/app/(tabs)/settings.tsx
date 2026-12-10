@@ -16,7 +16,7 @@ import {
   Switch,
 } from "@/components/ui";
 import { setThemeMode, ThemeMode, useThemeMode } from "@/store/theme-mode";
-import { ROLE_LABEL, useCurrentUser } from "@/store/user"; // ← NEW (1): import
+import { useCurrentUser, userSummary } from "@/store/user";
 
 const THEME_OPTIONS: Option<ThemeMode>[] = [
   { value: "light", label: "Light", icon: "sunny-outline" },
@@ -37,24 +37,27 @@ export default function SettingsScreen() {
       header={<AppHeader title="Settings" subtitle="Account & preferences" />}
     >
       <Stack gap="lg">
-        <Card>
-          <Row gap="md">
-            {/* ← NEW (3): name, photo, role and area come from the profile */}
-            <Avatar
-              name={user?.name ?? "?"}
-              uri={user?.avatarUri}
-              size="lg"
-              status="online"
-            />
-            <Stack gap="xs" flex>
-              <AppText variant="heading">{user?.name}</AppText>
-              <AppText variant="caption" color="textMuted">
-                {user ? `${ROLE_LABEL[user.role]} · ${user.area.name}` : ""}
-              </AppText>
-            </Stack>
-          </Row>
-        </Card>
-
+        {user ? (
+          <Card>
+            <Row gap="md">
+              <Avatar
+                name={user.name}
+                uri={user.avatarUri}
+                size="lg"
+                status="online"
+              />
+              <Stack gap="xs" flex>
+                <AppText variant="heading">{user.name}</AppText>
+                <AppText variant="caption" color="textMuted">
+                  {userSummary(user)}
+                </AppText>
+                <AppText variant="caption" color="textMuted">
+                  Workday ID {user.workdayId}
+                </AppText>
+              </Stack>
+            </Row>
+          </Card>
+        ) : null}
         <Card>
           <AppText variant="label" color="textMuted">
             APPEARANCE

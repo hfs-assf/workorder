@@ -18,11 +18,13 @@ import {
   useHomeStatus,
   usePendingAcks,
 } from "@/features/home";
+import { useCurrentUser } from "@/store/user";
 
 export default function HomeScreen() {
   const pending = usePendingAcks();
   const applications = useApplications();
   const status = useHomeStatus();
+  const user = useCurrentUser();
 
   // Load once when Home opens
   useEffect(() => {
@@ -35,8 +37,8 @@ export default function HomeScreen() {
       tabBar
       header={
         <AppHeader
-          name="Token"
-          avatarUri="https://i.pravatar.cc/150?img=12"
+          name={user?.name ?? "Guest"}
+          avatarUri={user?.avatarUri}
           notificationCount={pending.length}
           onPressNotifications={() => router.push("/pending")}
           onPressAvatar={() => router.navigate("/settings")}

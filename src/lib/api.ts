@@ -12,7 +12,7 @@ export const USE_MOCK = BASE_URL === "";
 
 /** Wait a moment, like a real network would. Used in mock mode so loading states are visible. */
 export const fakeDelay = (ms = 700) =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * Send JSON, get JSON back.
