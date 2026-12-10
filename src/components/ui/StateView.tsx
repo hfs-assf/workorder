@@ -3,9 +3,9 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { makeStyles, useTheme } from "@/hooks/use-theme";
 
+import { alpha } from "@/utils/color";
 import { AppButton } from "./AppButtton";
 import { AppText } from "./AppText";
-import { GlassView } from "./GlassView";
 import { Icon, IconName } from "./Icon";
 
 type Props =
@@ -52,12 +52,9 @@ export function StateView(props: Props) {
     // Fades + slides up slightly when it appears
     <Animated.View entering={FadeInDown.duration(300)} style={styles.center}>
       {/* Icon in a glass circle with a colored glow */}
-      <GlassView
-        radius={t.radius.pill}
-        style={[styles.iconWrap, { boxShadow: t.shadow.glow(tint) }]}
-      >
-        <Icon name={icon} size={40} tint={tint} />
-      </GlassView>
+      <View style={[styles.iconWrap, { backgroundColor: alpha(tint, 0.12) }]}>
+        <Icon name={icon} size={32} tint={tint} />
+      </View>
 
       <View style={styles.texts}>
         <AppText variant="heading" align="center">
@@ -76,6 +73,7 @@ export function StateView(props: Props) {
           icon="refresh"
           variant="secondary"
           fullWidth={false}
+          style={styles.action}
           onPress={props.onRetry}
         />
       ) : null}
@@ -84,6 +82,7 @@ export function StateView(props: Props) {
           title={props.actionLabel}
           icon="add"
           fullWidth={false}
+          style={styles.action}
           onPress={props.onAction}
         />
       ) : null}
@@ -101,10 +100,12 @@ const useStyles = makeStyles((t) => ({
     minHeight: 320,
   },
   iconWrap: {
-    width: 96,
-    height: 96,
+    width: 72,
+    height: 72,
+    borderRadius: t.radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
   texts: { gap: t.spacing.xs, maxWidth: 280 },
+  action: { alignSelf: "center" },
 }));

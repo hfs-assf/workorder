@@ -16,6 +16,7 @@
 import { useState } from "react";
 
 import { toast } from "@/components/ui";
+import { getErrorMessage } from "@/lib/api";
 
 type Options<V> = {
   /** Starting values. Use `null as string | null` for empty Selects/DatePickers */
@@ -82,9 +83,7 @@ export function useForm<V extends Record<string, unknown>>({
     } catch (error) {
       console.log("[useForm] submit failed:", error);
       // Keep the form filled in, so the user can simply try again
-      toast.error(errorTitle, {
-        message: "Check your connection and try again.",
-      });
+      toast.error(errorTitle, { message: getErrorMessage(error) });
     } finally {
       setSaving(false);
     }

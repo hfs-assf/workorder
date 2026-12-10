@@ -24,9 +24,6 @@ export const brand = {
   /** Spacing + control sizes: 'comfortable' (default) · 'compact' (dense data apps) */
   density: "comfortable" as "comfortable" | "compact",
 
-  /** Glass effect strength: 'off' (solid) · 'subtle' · 'strong' */
-  glass: "subtle" as "off" | "subtle" | "strong",
-
-  /** Default look of <Card> when no variant is given: 'glass' (frosted) · 'elevated' (solid) */
-  cardStyle: "glass" as "glass" | "elevated",
+  glass: "subtle" as "off" | "subtle" | "strong", // keeps the blur on the header and tab bar only
+  cardStyle: "elevated" as "glass" | "elevated", // solid cards: readable in sunlight
 };

@@ -168,8 +168,6 @@ function buildShadow(mode: Mode) {
     glass: dark ? "none" : `0px 8px 32px ${alpha("#1F2687", 0.1)}`,
     /** Small lift for knobs/thumbs (switch thumb, slider handle) */
     control: `0px 2px 4px ${alpha("#000000", dark ? 0.4 : 0.2)}`,
-    /** Colored glow under a button/icon: shadow.glow(t.colors.primary) */
-    glow: (color: string) => `0px 6px 16px ${alpha(color, 0.25)}`,
   };
 }
 

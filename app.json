@@ -45,7 +45,10 @@
           "photosPermission": "Allow $(PRODUCT_NAME) to attach photos of the problem to your work orders.",
           "cameraPermission": "Allow $(PRODUCT_NAME) to take photos of the problem for your work orders."
         }
-      ]
+      ],
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

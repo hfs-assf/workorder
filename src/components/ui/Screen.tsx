@@ -35,7 +35,7 @@ export function Screen({
   scroll,
   padded = true,
   edges = ["top", "bottom"],
-  background = "glow",
+  background = "plain",
   header,
   tabBar,
   style,
