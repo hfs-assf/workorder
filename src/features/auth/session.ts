@@ -17,11 +17,17 @@ import { Session, UserProfile } from "./types";
 
 const STORAGE_KEY = "session";
 
+const LAST_USER_KEY = "last-user";
+
+/** Who logged in last on this phone: kept after logout, so Login can say "Welcome back, Token" */
+export type LastUser = { name: string; workdayId: string };
+
 /** loading = still reading the phone's storage at startup */
 export type AuthStatus = "loading" | "signed-out" | "signed-in";
 
 let status: AuthStatus = "loading";
 let user: UserProfile | null = null;
+let lastUser: LastUser | null = null;
 
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -40,7 +46,11 @@ function apply(session: Session | null) {
 /** Read the saved session, if any. Call once before hiding the splash screen. */
 export async function restoreSession() {
   try {
-    const saved = await SecureStore.getItemAsync(STORAGE_KEY);
+    const [saved, last] = await Promise.all([
+      SecureStore.getItemAsync(STORAGE_KEY),
+      SecureStore.getItemAsync(LAST_USER_KEY),
+    ]);
+    lastUser = last ? (JSON.parse(last) as LastUser) : null;
     apply(saved ? (JSON.parse(saved) as Session) : null);
   } catch (error) {
     console.log("[auth] restore failed:", error);
@@ -51,7 +61,11 @@ export async function restoreSession() {
 /** Log in and remember the session. Throws (e.g. ApiError 401) when the details are wrong. */
 export async function signIn(workdayId: string, password: string) {
   const session = await login(workdayId, password);
-  await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(session));
+  lastUser = { name: session.user.name, workdayId: session.user.workdayId };
+  await Promise.all([
+    SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(session)),
+    SecureStore.setItemAsync(LAST_USER_KEY, JSON.stringify(lastUser)),
+  ]);
   apply(session);
 }
 
@@ -70,6 +84,20 @@ export async function updateUser(next: UserProfile) {
   await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(session));
   apply(session);
 }
+
+/** "Not you?" on the login screen: forget who logged in last */
+export async function forgetLastUser() {
+  lastUser = null;
+  await SecureStore.deleteItemAsync(LAST_USER_KEY);
+  emit();
+}
+
+export const useLastUser = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => lastUser,
+    () => lastUser,
+  );
 
 // An expired token anywhere in the app → sign out (the route guard then shows Login)
 setUnauthorizedHandler(() => {

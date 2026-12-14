@@ -35,3 +35,38 @@ export async function logout(): Promise<void> {
   if (USE_MOCK) return;
   await api("/auth/logout", { method: "POST" });
 }
+
+/** The backend's login reply, exactly as it arrives */
+type LoginJson = {
+  access_token: string;
+  data: {
+    full_name: string;
+    employee_id: string;
+    mobile: string;
+    role_code: "USER" | "ADMIN" | "SYSADMIN";
+    photo_url: string | null;
+    location: { type: "HOUSE" | "MESS"; name: string };
+  };
+};
+
+const ROLE_FROM_SERVER = {
+  USER: "user",
+  ADMIN: "admin",
+  SYSADMIN: "system-admin",
+} as const;
+
+/** Backend shape → app shape. The rest of the app never sees the backend's names. */
+const toSession = (json: LoginJson): Session => ({
+  token: json.access_token,
+  user: {
+    name: json.data.full_name,
+    workdayId: json.data.employee_id,
+    phone: json.data.mobile,
+    role: ROLE_FROM_SERVER[json.data.role_code],
+    avatarUri: json.data.photo_url,
+    area: {
+      facility: json.data.location.type === "HOUSE" ? "house" : "mess",
+      name: json.data.location.name,
+    },
+  },
+});

@@ -69,14 +69,9 @@ export default function OrdersScreen() {
           }
         />
       }
-    >
-      <Stack gap="md">
-        <LoadView
-          loading={loading}
-          failed={failed}
-          onRetry={reload}
-          errorTitle="Couldn't load work orders"
-        >
+      toolbar={
+        // Filters stay visible while scrolling; hidden until the list has loaded
+        loading || failed ? undefined : (
           <ChipGroup<Filter>
             value={filter}
             onChange={setFilter}
@@ -91,7 +86,16 @@ export default function OrdersScreen() {
               })),
             ]}
           />
-
+        )
+      }
+    >
+      <Stack gap="md">
+        <LoadView
+          loading={loading}
+          failed={failed}
+          onRetry={reload}
+          errorTitle="Couldn't load work orders"
+        >
           {items.length === 0 ? (
             <StateView
               type="empty"
@@ -105,8 +109,8 @@ export default function OrdersScreen() {
                 key={wo.id}
                 item={wo}
                 onOpen={() =>
-                  toast.info(`Open ${wo.id}`, {
-                    message: "Detail screen comes in Step 5.",
+                  toast.info(wo.id, {
+                    message: "The detail screen is not built yet.",
                   })
                 }
               />

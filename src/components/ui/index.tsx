@@ -31,3 +31,4 @@ export * from "./StepProgress";
 export * from "./Switch";
 export * from "./TextArea";
 export * from "./Toast";
+export * from "./WaveBackground";

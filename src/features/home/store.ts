@@ -95,3 +95,12 @@ export const useApplications = () =>
     () => applications,
     () => applications,
   );
+
+/** Forget the lists (on sign-out), so the next user never sees them */
+export function resetHome() {
+  status = "loading";
+  pending = [];
+  applications = [];
+  pendingOrder = [];
+  emit();
+}
