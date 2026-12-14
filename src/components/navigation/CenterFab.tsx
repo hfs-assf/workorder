@@ -1,3 +1,5 @@
+import { Icon, IconName, PressableScale } from "@/components/ui";
+import { makeStyles, useTheme } from "@/hooks/use-theme";
 import { StyleProp, ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -6,9 +8,6 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-
-import { Icon, IconName, PressableScale } from "@/components/ui";
-import { makeStyles, useTheme } from "@/hooks/use-theme";
 
 type Props = {
   onPress: () => void;
@@ -36,7 +35,7 @@ export function CenterFab({
   }));
 
   const handlePress = () => {
-    // + turns 90° and springs back — a small "something is opening" cue
+    // + turns 90° and springs back: a small "something is opening" cue
     spin.value = withSequence(
       withTiming(90, { duration: 160 }),
       withSpring(0, { damping: 12 }),
@@ -67,7 +66,7 @@ const useStyles = makeStyles((t) => ({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: t.colors.primary,
-    boxShadow: t.shadow.glow(t.colors.primary),
+    boxShadow: t.shadow.control,
   },
   // Pops up out of the bar, with a ring in the background color so it looks "cut out"
   raised: {

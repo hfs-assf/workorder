@@ -186,7 +186,7 @@ const useStyles = makeStyles((t) => ({
   chipSelected: {
     backgroundColor: t.colors.primary,
     borderColor: t.colors.primary,
-    boxShadow: t.shadow.glow(t.colors.primary),
+    boxShadow: t.colors.primary,
   },
   count: {
     minWidth: 20,

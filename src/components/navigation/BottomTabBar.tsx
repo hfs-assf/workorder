@@ -89,10 +89,7 @@ export function BottomTabBar({
   return (
     <Animated.View
       pointerEvents="box-none"
-      style={[
-        styles.host,
-        { paddingBottom: Math.max(insets.bottom, t.layout.tabBarGap) },
-      ]}
+      style={[styles.host, { paddingBottom: bottomPad }, hideAnim]}
     >
       <View style={styles.bar} accessibilityRole="tablist">
         {/* Frosted background, clipped to the pill (iOS blurs, Android uses a near-solid fill).

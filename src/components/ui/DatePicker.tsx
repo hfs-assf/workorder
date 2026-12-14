@@ -243,6 +243,6 @@ const useStyles = makeStyles((t) => ({
   today: { backgroundColor: alpha(t.colors.primary, 0.1) },
   selected: {
     backgroundColor: t.colors.primary,
-    boxShadow: t.shadow.glow(t.colors.primary),
+    boxShadow: t.colors.primary,
   },
 }));

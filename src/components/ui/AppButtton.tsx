@@ -103,14 +103,11 @@ const useStyles = makeStyles((t) => ({
   hidden: { opacity: 0 },
   spinner: { position: "absolute" },
   text: { ...t.font("semibold"), letterSpacing: 0.2 },
-
   primary: {
     backgroundColor: t.colors.primary,
-    boxShadow: t.shadow.glow(t.colors.primary),
   },
   danger: {
     backgroundColor: t.colors.danger,
-    boxShadow: t.shadow.glow(t.colors.danger),
   },
   secondary: { backgroundColor: alpha(t.colors.primary, 0.1) }, // "tonal" button
   outline: {
