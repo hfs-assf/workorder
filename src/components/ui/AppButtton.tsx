@@ -1,7 +1,7 @@
-import { ActivityIndicator, StyleProp, View, ViewStyle } from "react-native";
-
 import { makeStyles, useTheme } from "@/hooks/use-theme";
-import { alpha } from "@/utils/color";
+import { alpha, mix } from "@/utils/color";
+import { useState } from "react";
+import { ActivityIndicator, StyleProp, View, ViewStyle } from "react-native";
 
 import { AppText } from "./AppText";
 import { Icon, IconName } from "./Icon";
@@ -17,13 +17,20 @@ type Props = {
   size?: Size;
   icon?: IconName;
   iconPosition?: "left" | "right";
+  /** Busy: shows a spinner, keeps its color, can't be pressed */
   loading?: boolean;
+  /** Not available right now: greyed out, can't be pressed or focused */
   disabled?: boolean;
   fullWidth?: boolean;
   haptic?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
+/**
+ * Button with every interaction state:
+ *   default · hover (pointer) · pressed · focused (keyboard) · loading · disabled
+ * State strengths come from theme.state, so all buttons react the same way.
+ */
 export function AppButton({
   title,
   onPress,
@@ -39,33 +46,78 @@ export function AppButton({
 }: Props) {
   const t = useTheme();
   const styles = useStyles();
-  const isDisabled = disabled || loading;
+  const c = t.colors;
 
+  const [hovered, setHovered] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const [focused, setFocused] = useState(false);
+
+  // Strongest active state wins: pressed > focus > hover
+  const layer = pressed
+    ? t.state.pressed
+    : focused
+      ? t.state.focus
+      : hovered
+        ? t.state.hover
+        : 0;
+
+  // Text / icon color per variant
   const fg: Record<Variant, string> = {
-    primary: t.colors.onPrimary,
-    danger: t.colors.onPrimary,
-    secondary: t.colors.primary,
-    outline: t.colors.text,
-    ghost: t.colors.primary,
+    primary: c.onPrimary,
+    danger: c.onPrimary,
+    secondary: c.primary,
+    outline: c.text,
+    ghost: c.primary,
   };
-  const color = fg[variant];
+
+  // Background per variant, with the state layer blended in
+  const bg: Record<Variant, string> = {
+    primary: mix(c.primary, c.onPrimary, layer),
+    danger: mix(c.danger, c.onPrimary, layer),
+    secondary: alpha(c.primary, 0.1 + layer),
+    outline: mix(c.surface, c.text, layer),
+    ghost: alpha(c.primary, layer),
+  };
+
+  // Disabled is neutral grey (not brand color), so it never looks tappable
+  const color = disabled ? alpha(c.text, t.state.disabledContent) : fg[variant];
+  const backgroundColor = disabled
+    ? variant === "ghost"
+      ? "transparent"
+      : alpha(c.text, t.state.disabledContainer)
+    : bg[variant];
+
   const iconEl = icon ? (
     <Icon name={icon} size={size === "sm" ? 16 : 18} tint={color} />
   ) : null;
+  const blocked = disabled || loading;
 
   return (
     <PressableScale
       onPress={onPress}
-      disabled={isDisabled}
+      disabled={blocked}
+      focusable={!disabled}
       haptic={haptic ? "tap" : false}
       scaleTo={0.96}
-      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: blocked, busy: loading }}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       style={[
         styles.base,
-        styles[variant],
         styles[size],
         fullWidth ? styles.fullWidth : styles.inline,
-        isDisabled && styles.disabled,
+        variant === "outline" && styles.outline,
+        variant === "outline" && disabled && styles.outlineDisabled,
+        { backgroundColor },
+        focused &&
+          !disabled && {
+            boxShadow: `0px 0px 0px ${t.state.focusRing}px ${alpha(c.primary, 0.45)}`,
+          },
         style,
       ]}
     >
@@ -103,18 +155,8 @@ const useStyles = makeStyles((t) => ({
   hidden: { opacity: 0 },
   spinner: { position: "absolute" },
   text: { ...t.font("semibold"), letterSpacing: 0.2 },
-  primary: {
-    backgroundColor: t.colors.primary,
+  outline: { borderWidth: 1, borderColor: t.colors.border },
+  outlineDisabled: {
+    borderColor: alpha(t.colors.text, t.state.disabledContainer),
   },
-  danger: {
-    backgroundColor: t.colors.danger,
-  },
-  secondary: { backgroundColor: alpha(t.colors.primary, 0.1) }, // "tonal" button
-  outline: {
-    borderWidth: 1,
-    borderColor: t.colors.border,
-    backgroundColor: t.colors.surface,
-  },
-  ghost: { backgroundColor: "transparent" },
-  disabled: { opacity: 0.45, boxShadow: "none" },
 }));

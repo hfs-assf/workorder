@@ -201,6 +201,15 @@ function buildGlass(mode: Mode) {
   };
 }
 
+const state = {
+  hover: 0.08, // pointer over it (mouse, trackpad, iPad pointer, web)
+  focus: 0.1, // reached with a keyboard / switch control
+  pressed: 0.12, // finger down
+  disabledContainer: 0.12, // background of a disabled control
+  disabledContent: 0.38, // text and icon of a disabled control
+  focusRing: 3, // width of the keyboard focus ring, in px
+} as const;
+
 // ---------- Assemble ----------
 
 function buildTheme(mode: Mode) {
@@ -216,6 +225,7 @@ function buildTheme(mode: Mode) {
     font,
     shadow: buildShadow(mode),
     glass: buildGlass(mode),
+    state,
   };
 }
 
@@ -263,3 +273,8 @@ export const Fonts = Platform.select({
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+
+/**
+ * How much a component changes when people interact with it.
+ * Same values as Material Design 3 "state layers", so every control reacts the same way.
+ */
