@@ -1,18 +1,21 @@
+import { makeStyles, useTheme } from "@/hooks/use-theme";
+import { haptic } from "@/utils/haptics";
 import { ComponentProps, useEffect, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, TextInput } from "react-native";
 import Animated, {
-  interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
   withTiming,
 } from "react-native-reanimated";
 
-import { makeStyles, useTheme } from "@/hooks/use-theme";
-import { alpha } from "@/utils/color";
-import { haptic } from "@/utils/haptics";
-
-import { FieldLabel, FieldMessage, fieldBox } from "./Field";
+import {
+  FieldLabel,
+  FieldMessage,
+  fieldBox,
+  fieldLook,
+  useHover,
+} from "./Field";
 import { Icon, IconName } from "./Icon";
 
 type Props = ComponentProps<typeof TextInput> & {
@@ -20,15 +23,27 @@ type Props = ComponentProps<typeof TextInput> & {
   error?: string;
   hint?: string;
   leftIcon?: IconName;
-  clearable?: boolean; // show an ✕ button when there is text
+  /** Show an ✕ button when there is text */
+  clearable?: boolean;
+  /** Not available right now: greyed out, can't be focused or changed */
+  disabled?: boolean;
+  /** Shows a value that can't be changed, but can still be read and copied (lock icon) */
+  readOnly?: boolean;
 };
 
+/**
+ * Text field with every state:
+ *   default (empty) · hover · focus (typing) · filled · error · disabled · read-only
+ * Looks come from fieldLook() in Field.tsx, shared with Select, DatePicker and TextArea.
+ */
 export function AppInput({
   label,
   error,
   hint,
   leftIcon,
   clearable,
+  disabled: disabledProp,
+  readOnly,
   secureTextEntry,
   editable = true,
   value,
@@ -43,19 +58,27 @@ export function AppInput({
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!secureTextEntry);
+  const { hovered, hoverProps } = useHover();
 
-  const focus = useSharedValue(0); // 0 = idle, 1 = focused
-  const shakeX = useSharedValue(0); // horizontal offset for the error shake
+  // editable={false} still works (older code), and means "disabled"
+  const disabled = disabledProp || !editable;
+  const look = fieldLook(t, {
+    focused,
+    hovered,
+    filled: !!value,
+    error,
+    disabled,
+    readOnly,
+  });
 
-  const { border, primary, danger } = t.colors;
+  // Smooth border color change between states + a shake when an error appears
+  const { borderColor } = look;
+  const shakeX = useSharedValue(0);
   const fieldAnim = useAnimatedStyle(() => ({
-    borderColor: error
-      ? danger
-      : interpolateColor(focus.value, [0, 1], [border, primary]),
+    borderColor: withTiming(borderColor, { duration: 150 }),
     transform: [{ translateX: shakeX.value }],
   }));
 
-  // Shake + error vibration whenever a new error message appears
   useEffect(() => {
     if (!error) return;
     haptic.error();
@@ -68,45 +91,53 @@ export function AppInput({
     );
   }, [error, shakeX]);
 
-  const iconColor = error ? "danger" : focused ? "primary" : "textMuted";
-  const showClear = clearable && !!value && editable;
+  const showClear = clearable && !!value && !disabled && !readOnly;
 
   return (
-    <View style={styles.wrapper}>
-      <FieldLabel label={label} error={error} active={focused} />
+    // Pressable only for hover (mouse / trackpad); taps go straight to the TextInput
+    <Pressable style={styles.wrapper} accessible={false} {...hoverProps}>
+      <FieldLabel label={label} color={look.label} />
 
       <Animated.View
         style={[
           styles.field,
-          focused && !error && styles.focusRing,
-          error && styles.errorRing,
-          !editable && styles.disabled,
+          {
+            backgroundColor: look.backgroundColor,
+            boxShadow: look.boxShadow,
+            borderStyle: look.borderStyle,
+          },
           fieldAnim,
         ]}
       >
-        {leftIcon ? <Icon name={leftIcon} color={iconColor} /> : null}
+        {leftIcon ? <Icon name={leftIcon} color={look.icon} /> : null}
 
         <TextInput
           ref={ref}
           value={value}
           onChangeText={onChangeText}
-          editable={editable}
+          editable={!disabled}
+          readOnly={readOnly}
+          focusable={!disabled}
           secureTextEntry={hidden}
           placeholderTextColor={t.colors.textMuted}
           selectionColor={t.colors.primary}
-          style={[styles.input, style]}
+          accessibilityLabel={label}
+          accessibilityState={{ disabled }}
+          style={[styles.input, { color: look.textColor }, style]}
           onFocus={(e) => {
             setFocused(true);
-            focus.value = withTiming(1, { duration: 180 });
             onFocus?.(e);
           }}
           onBlur={(e) => {
             setFocused(false);
-            focus.value = withTiming(0, { duration: 180 });
             onBlur?.(e);
           }}
           {...rest}
         />
+
+        {readOnly ? (
+          <Icon name="lock-closed-outline" size={18} color="textMuted" />
+        ) : null}
 
         {showClear ? (
           <Pressable
@@ -118,7 +149,7 @@ export function AppInput({
           </Pressable>
         ) : null}
 
-        {secureTextEntry ? (
+        {secureTextEntry && !disabled ? (
           <Pressable
             onPress={() => setHidden((h) => !h)}
             hitSlop={10}
@@ -133,21 +164,16 @@ export function AppInput({
       </Animated.View>
 
       <FieldMessage error={error} hint={hint} />
-    </View>
+    </Pressable>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   wrapper: { gap: t.spacing.xs + 2 },
-  field: fieldBox(t),
-  focusRing: { boxShadow: `0px 0px 0px 4px ${alpha(t.colors.primary, 0.15)}` },
-  errorRing: { boxShadow: `0px 0px 0px 4px ${alpha(t.colors.danger, 0.12)}` },
-  disabled: { backgroundColor: t.colors.surfaceMuted, opacity: 0.7 },
+  field: fieldBox(t), // shared with Select, DatePicker… → all fields look identical
   input: {
     flex: 1,
     paddingVertical: t.spacing.sm,
     ...t.typography.body,
-    color: t.colors.text,
   },
-  helperRow: { flexDirection: "row", alignItems: "center", gap: t.spacing.xs },
 }));

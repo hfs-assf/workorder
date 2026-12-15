@@ -91,7 +91,12 @@ export function DatePicker({
 
   return (
     <View style={styles.wrapper}>
-      <FieldLabel label={label} error={error} active={open} />
+      <FieldLabel
+        label={label}
+        color={
+          error ? "danger" : open ? "primary" : disabled ? "textMuted" : "text"
+        }
+      />
       <FieldTrigger
         valueText={value ? formatRelative(value) : undefined}
         placeholder={placeholder}

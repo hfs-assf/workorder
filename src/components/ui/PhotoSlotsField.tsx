@@ -64,7 +64,7 @@ export function PhotoSlotsField({
 
   return (
     <Stack gap="sm">
-      <FieldLabel label={label} error={error} />
+      <FieldLabel label={label} color={error ? "danger" : "text"} />
 
       {value.map((slot, i) => (
         <Animated.View

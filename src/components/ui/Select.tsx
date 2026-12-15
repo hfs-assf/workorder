@@ -69,7 +69,12 @@ export function Select<T extends string>({
 
   return (
     <View style={styles.wrapper}>
-      <FieldLabel label={label} error={error} active={open} />
+      <FieldLabel
+        label={label}
+        color={
+          error ? "danger" : open ? "primary" : disabled ? "textMuted" : "text"
+        }
+      />
 
       {/* ① THE FIELD you tap (shows the selected value) */}
       <FieldTrigger

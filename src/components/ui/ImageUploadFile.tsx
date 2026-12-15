@@ -87,7 +87,7 @@ export function ImageUploadField({
 
   return (
     <View style={styles.wrapper}>
-      <FieldLabel label={label} error={error} />
+      <FieldLabel label={label} color={error ? "danger" : "text"} />
 
       <View style={styles.grid}>
         {value.map((img) => (
