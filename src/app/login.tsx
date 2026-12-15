@@ -5,24 +5,30 @@ import {
   Row,
   Screen,
   Stack,
-  WaveBackground,
 } from "@/components/ui";
 import { brand } from "@/constants/brand";
 import {
   forgetLastUser,
   LoginIllustration,
   signIn,
+  useAuthStatus,
   useLastUser,
 } from "@/features/auth";
 import { useForm } from "@/hooks/use-form";
 import { makeStyles, useTheme } from "@/hooks/use-theme";
 import { USE_MOCK } from "@/lib/api";
+import { alpha } from "@/utils/color";
 import { getGreeting } from "@/utils/date";
 import { required } from "@/utils/form";
 import Constants from "expo-constants";
-import { useEffect } from "react";
+import { Redirect } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
+
+/** Illustration height ÷ width (its viewBox is 320 × 220) */
+const ART_RATIO = 220 / 320;
 
 /** Shown only in mock mode, so testers can log in as each role with one tap */
 const DEMO_ACCOUNTS = [
@@ -35,8 +41,14 @@ export default function LoginScreen() {
   const t = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const authStatus = useAuthStatus();
   const lastUser = useLastUser();
   const firstName = lastUser?.name.split(" ")[0];
+
+  // The illustration takes whatever height is left, so the page always fits without scrolling.
+  // When the keyboard opens, the screen gets shorter → this space shrinks → the picture shrinks or hides.
+  const [artSpace, setArtSpace] = useState(0);
+  const artWidth = Math.min(300, artSpace / ART_RATIO);
 
   const { values, set, prefill, errors, saving, submit } = useForm({
     initial: { workdayId: "", password: "" },
@@ -61,12 +73,33 @@ export default function LoginScreen() {
     set("password")("");
   };
 
+  // ── All hooks are above this line ──────────────────────────────────────
+
+  // Signed in → go to the app (a safety net next to the guard in _layout.tsx)
+  if (authStatus === "signed-in") return <Redirect href="/" />;
+
   return (
-    <Screen scroll padded={false} edges={["top"]}>
+    // No scroll: everything fits on one screen, using flexbox only
+    <Screen padded={false} edges={["top"]}>
       <View
         style={[styles.page, { paddingBottom: insets.bottom + t.spacing.lg }]}
       >
-        <WaveBackground />
+        {/* Soft wave behind the lower half, in the brand color */}
+        <Svg
+          style={styles.wave}
+          viewBox="0 0 400 300"
+          preserveAspectRatio="none"
+          pointerEvents="none"
+        >
+          <Path
+            d="M0 70 C 120 10, 250 120, 400 40 L400 300 L0 300 Z"
+            fill={alpha(t.colors.primary, t.dark ? 0.12 : 0.08)}
+          />
+          <Path
+            d="M0 110 C 140 50, 260 150, 400 90 L400 300 L0 300 Z"
+            fill={alpha(t.colors.primary, t.dark ? 0.16 : 0.12)}
+          />
+        </Svg>
 
         <Stack gap="xs">
           <AppText variant="caption" color="textMuted">
@@ -91,8 +124,12 @@ export default function LoginScreen() {
           )}
         </Stack>
 
-        <View style={styles.art}>
-          <LoginIllustration />
+        {/* Fills the space between the title and the form; hidden when there's too little room */}
+        <View
+          style={styles.art}
+          onLayout={(e) => setArtSpace(e.nativeEvent.layout.height)}
+        >
+          {artWidth > 120 ? <LoginIllustration width={artWidth} /> : null}
         </View>
 
         <Stack gap="md">
@@ -165,7 +202,7 @@ export default function LoginScreen() {
 const useStyles = makeStyles((t) => ({
   page: {
     flex: 1,
-    gap: t.spacing.xl,
+    gap: t.spacing.lg,
     paddingHorizontal: t.spacing.lg,
     paddingTop: t.spacing.xxl,
   },
@@ -177,7 +214,13 @@ const useStyles = makeStyles((t) => ({
     bottom: 0,
     top: "40%",
   },
-  art: { alignItems: "center" },
+  // flex: 1 → gets all the height left over; minHeight: 0 → allowed to shrink to nothing
+  art: {
+    flex: 1,
+    minHeight: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   demo: {
     gap: t.spacing.sm,
     padding: t.spacing.md,
