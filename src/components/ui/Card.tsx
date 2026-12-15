@@ -2,9 +2,10 @@ import { ReactNode } from "react";
 import { StyleProp, View, ViewStyle } from "react-native";
 
 import { makeStyles, useTheme } from "@/hooks/use-theme";
+import { mix } from "@/utils/color";
 
 import { GlassBackdrop } from "./GlassView";
-import { PressableScale } from "./PressableScale";
+import { PressableScale, stateLayer } from "./PressableScale";
 
 type Variant = "elevated" | "outlined" | "filled" | "glass";
 type Padding = "none" | "sm" | "md" | "lg";
@@ -30,6 +31,7 @@ export function Card({
 }: Props) {
   const t = useTheme();
   const styles = useStyles();
+  // No variant given → use the brand default (glass or elevated)
   const variant = variantProp ?? t.cardVariant;
   const cardStyle = [
     styles.base,
@@ -54,7 +56,19 @@ export function Card({
       disabled={disabled}
       haptic="select"
       scaleTo={0.98}
-      style={[cardStyle, disabled && styles.disabled]}
+      accessibilityState={{ disabled }}
+      style={(s) => [
+        cardStyle,
+        // Hover / pressed tint on solid cards (glass keeps its blur)
+        variant !== "glass" && {
+          backgroundColor: mix(
+            variant === "filled" ? t.colors.surfaceMuted : t.colors.surface,
+            t.colors.text,
+            stateLayer(t, s),
+          ),
+        },
+        disabled && styles.disabled,
+      ]}
     >
       {content}
     </PressableScale>
@@ -116,5 +130,5 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.border,
     marginVertical: t.spacing.xs,
   },
-  disabled: { opacity: 0.5 },
+  disabled: { opacity: t.state.disabledOpacity },
 }));

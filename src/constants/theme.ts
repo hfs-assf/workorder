@@ -207,6 +207,7 @@ const state = {
   pressed: 0.12, // finger down
   disabledContainer: 0.12, // background of a disabled control
   disabledContent: 0.38, // text and icon of a disabled control
+  disabledOpacity: 0.5, // whole composite rows/cards (when each part can't be recolored)
   focusRing: 3, // width of the keyboard focus ring, in px
 } as const;
 

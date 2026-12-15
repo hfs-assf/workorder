@@ -7,10 +7,11 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { makeStyles, useTheme } from "@/hooks/use-theme";
+import { alpha } from "@/utils/color";
 
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
-import { PressableScale } from "./PressableScale";
+import { PressableScale, stateLayer } from "./PressableScale";
 import { Option } from "./RadioGroup";
 
 type Props<T extends string> = {
@@ -69,7 +70,14 @@ export function SegmentedControl<T extends string>({
             scaleTo={0.96}
             accessibilityRole="tab"
             accessibilityState={{ selected: active, disabled: o.disabled }}
-            style={styles.segment}
+            style={(s) => [
+              styles.segment,
+              // The selected segment already has the white pill; others get a soft hover / pressed tint
+              !active && {
+                backgroundColor: alpha(t.colors.text, stateLayer(t, s)),
+              },
+              o.disabled && styles.disabled,
+            ]}
           >
             {o.icon ? (
               <Icon
@@ -116,5 +124,7 @@ const useStyles = makeStyles((t) => ({
     alignItems: "center",
     justifyContent: "center",
     gap: t.spacing.xs + 2,
+    borderRadius: t.radius.lg - PAD,
   },
+  disabled: { opacity: t.state.disabledOpacity },
 }));

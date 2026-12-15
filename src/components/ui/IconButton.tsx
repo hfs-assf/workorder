@@ -1,12 +1,12 @@
 import { StyleProp, View, ViewStyle } from "react-native";
 
 import { makeStyles, useTheme } from "@/hooks/use-theme";
-import { alpha } from "@/utils/color";
+import { alpha, mix } from "@/utils/color";
 
 import { AppText } from "./AppText";
 import { GlassBackdrop } from "./GlassView";
 import { Icon, IconName } from "./Icon";
-import { PressableScale } from "./PressableScale";
+import { InteractionState, PressableScale, stateLayer } from "./PressableScale";
 
 type Variant = "glass" | "surface" | "tonal" | "ghost";
 
@@ -41,6 +41,25 @@ export function IconButton({
   const t = useTheme();
   const styles = useStyles();
   const d = size ?? t.layout.iconButton;
+  const c = t.colors;
+
+  // Background per variant, with the hover / focus / pressed layer blended in
+  const bg = (s: InteractionState) => {
+    const layer = stateLayer(t, s);
+    if (disabled)
+      return variant === "ghost" || variant === "glass"
+        ? undefined
+        : alpha(c.text, t.state.disabledContainer);
+    if (variant === "surface") return mix(c.surface, c.text, layer);
+    if (variant === "tonal") return alpha(c.primary, 0.1 + layer);
+    if (variant === "ghost") return alpha(c.text, layer);
+    return undefined; // glass: the blur stays as it is
+  };
+  const iconTint = disabled
+    ? alpha(c.text, t.state.disabledContent)
+    : variant === "tonal"
+      ? c.primary
+      : c.text;
 
   return (
     <PressableScale
@@ -49,21 +68,16 @@ export function IconButton({
       haptic="tap"
       scaleTo={0.9}
       accessibilityLabel={accessibilityLabel}
-      hitSlop={6}
-      style={[
+      accessibilityState={{ disabled }}
+      style={(s) => [
         styles.base,
         styles[variant],
-        { width: d, height: d },
-        disabled && styles.disabled,
+        { width: d, height: d, backgroundColor: bg(s) },
         style,
       ]}
     >
       {variant === "glass" ? <GlassBackdrop /> : null}
-      <Icon
-        name={icon}
-        size={t.layout.icon}
-        color={variant === "tonal" ? "primary" : "text"}
-      />
+      <Icon name={icon} size={t.layout.icon} tint={iconTint} />
       {badge || dot ? <BadgeCount count={dot ? undefined : badge} /> : null}
     </PressableScale>
   );
@@ -112,7 +126,6 @@ const useStyles = makeStyles((t) => ({
   },
   tonal: { backgroundColor: alpha(t.colors.primary, 0.1) },
   ghost: { backgroundColor: "transparent" },
-  disabled: { opacity: 0.45 },
   badge: {
     position: "absolute",
     top: -2,

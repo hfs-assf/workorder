@@ -1,11 +1,10 @@
 import { makeStyles, useTheme } from "@/hooks/use-theme";
 import { alpha, mix } from "@/utils/color";
-import { useState } from "react";
 import { ActivityIndicator, StyleProp, View, ViewStyle } from "react-native";
 
 import { AppText } from "./AppText";
 import { Icon, IconName } from "./Icon";
-import { PressableScale } from "./PressableScale";
+import { InteractionState, PressableScale, stateLayer } from "./PressableScale";
 
 type Variant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
@@ -29,7 +28,8 @@ type Props = {
 /**
  * Button with every interaction state:
  *   default · hover (pointer) · pressed · focused (keyboard) · loading · disabled
- * State strengths come from theme.state, so all buttons react the same way.
+ * State tracking, the focus ring and the 44×44 touch area come from PressableScale;
+ * state strengths come from theme.state, so all buttons react the same way.
  */
 export function AppButton({
   title,
@@ -48,19 +48,6 @@ export function AppButton({
   const styles = useStyles();
   const c = t.colors;
 
-  const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  const [focused, setFocused] = useState(false);
-
-  // Strongest active state wins: pressed > focus > hover
-  const layer = pressed
-    ? t.state.pressed
-    : focused
-      ? t.state.focus
-      : hovered
-        ? t.state.hover
-        : 0;
-
   // Text / icon color per variant
   const fg: Record<Variant, string> = {
     primary: c.onPrimary,
@@ -70,22 +57,24 @@ export function AppButton({
     ghost: c.primary,
   };
 
-  // Background per variant, with the state layer blended in
-  const bg: Record<Variant, string> = {
-    primary: mix(c.primary, c.onPrimary, layer),
-    danger: mix(c.danger, c.onPrimary, layer),
-    secondary: alpha(c.primary, 0.1 + layer),
-    outline: mix(c.surface, c.text, layer),
-    ghost: alpha(c.primary, layer),
-  };
+  // Background per variant, with the state layer (hover / focus / pressed) blended in
+  const bg = (variant: Variant, layer: number) =>
+    ({
+      primary: mix(c.primary, c.onPrimary, layer),
+      danger: mix(c.danger, c.onPrimary, layer),
+      secondary: alpha(c.primary, 0.1 + layer),
+      outline: mix(c.surface, c.text, layer),
+      ghost: alpha(c.primary, layer),
+    })[variant];
 
   // Disabled is neutral grey (not brand color), so it never looks tappable
   const color = disabled ? alpha(c.text, t.state.disabledContent) : fg[variant];
-  const backgroundColor = disabled
-    ? variant === "ghost"
-      ? "transparent"
-      : alpha(c.text, t.state.disabledContainer)
-    : bg[variant];
+  const backgroundColor = (s: InteractionState) =>
+    disabled
+      ? variant === "ghost"
+        ? "transparent"
+        : alpha(c.text, t.state.disabledContainer)
+      : bg(variant, stateLayer(t, s));
 
   const iconEl = icon ? (
     <Icon name={icon} size={size === "sm" ? 16 : 18} tint={color} />
@@ -101,23 +90,13 @@ export function AppButton({
       scaleTo={0.96}
       accessibilityLabel={title}
       accessibilityState={{ disabled: blocked, busy: loading }}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={[
+      style={(s) => [
         styles.base,
         styles[size],
         fullWidth ? styles.fullWidth : styles.inline,
         variant === "outline" && styles.outline,
         variant === "outline" && disabled && styles.outlineDisabled,
-        { backgroundColor },
-        focused &&
-          !disabled && {
-            boxShadow: `0px 0px 0px ${t.state.focusRing}px ${alpha(c.primary, 0.45)}`,
-          },
+        { backgroundColor: backgroundColor(s) },
         style,
       ]}
     >

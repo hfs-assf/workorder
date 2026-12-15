@@ -12,11 +12,11 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { makeStyles, useTheme } from "@/hooks/use-theme";
-import { alpha } from "@/utils/color";
+import { alpha, mix } from "@/utils/color";
 
 import { AppText } from "./AppText";
 import { Icon, IconName } from "./Icon";
-import { PressableScale } from "./PressableScale";
+import { PressableScale, stateLayer } from "./PressableScale";
 import { Option } from "./RadioGroup";
 import { Row } from "./Stack";
 
@@ -48,7 +48,13 @@ export function Chip({
 }: ChipProps) {
   const t = useTheme();
   const styles = useStyles();
-  const fg = selected ? t.colors.onPrimary : t.colors.text;
+  const c = t.colors;
+  // Disabled: neutral grey text, like every other disabled control
+  const fg = disabled
+    ? alpha(c.text, t.state.disabledContent)
+    : selected
+      ? c.onPrimary
+      : c.text;
 
   return (
     <PressableScale
@@ -56,11 +62,18 @@ export function Chip({
       disabled={disabled || (!onPress && !onRemove)}
       haptic="select"
       scaleTo={0.95}
+      accessibilityLabel={count !== undefined ? `${label}, ${count}` : label}
       accessibilityState={{ selected, disabled }}
-      style={[
+      style={(s) => [
         styles.chip,
-        selected && styles.chipSelected,
-        disabled && styles.disabled,
+        disabled
+          ? styles.disabled
+          : selected
+            ? {
+                backgroundColor: mix(c.primary, c.onPrimary, stateLayer(t, s)),
+                borderColor: c.primary,
+              }
+            : { backgroundColor: mix(c.surface, c.text, stateLayer(t, s)) },
         style,
       ]}
     >
@@ -183,11 +196,6 @@ const useStyles = makeStyles((t) => ({
     borderColor: t.colors.border,
     backgroundColor: t.colors.surface,
   },
-  chipSelected: {
-    backgroundColor: t.colors.primary,
-    borderColor: t.colors.primary,
-    boxShadow: t.colors.primary,
-  },
   count: {
     minWidth: 20,
     paddingHorizontal: 6,
@@ -198,7 +206,10 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.surfaceMuted,
   },
   countSelected: { backgroundColor: alpha(t.colors.onPrimary, 0.25) },
-  disabled: { opacity: 0.45 },
+  disabled: {
+    backgroundColor: alpha(t.colors.text, t.state.disabledContainer),
+    borderColor: "transparent",
+  },
   // Negative margin + padding: chips scroll edge-to-edge but start aligned with the
   // screen content (matches Screen's padding = spacing.lg)
   scrollOuter: { marginHorizontal: -t.spacing.lg, flexGrow: 0 },

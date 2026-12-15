@@ -1,10 +1,11 @@
 import { ReactNode } from "react";
 import { StyleProp, View, ViewStyle } from "react-native";
 
-import { makeStyles } from "@/hooks/use-theme";
+import { makeStyles, useTheme } from "@/hooks/use-theme";
+import { alpha } from "@/utils/color";
 
 import { AppText } from "./AppText";
-import { PressableScale } from "./PressableScale";
+import { PressableScale, stateLayer } from "./PressableScale";
 
 type Props = {
   control: ReactNode; // the box / circle / switch
@@ -33,6 +34,7 @@ export function ChoiceRow({
   checked,
   style,
 }: Props) {
+  const t = useTheme();
   const styles = useStyles();
 
   return (
@@ -44,9 +46,10 @@ export function ChoiceRow({
       accessibilityRole={accessibilityRole}
       accessibilityState={{ checked, disabled }}
       accessibilityLabel={label}
-      style={[
+      style={(s) => [
         styles.row,
         controlPosition === "right" && styles.reverse,
+        { backgroundColor: alpha(t.colors.text, stateLayer(t, s)) }, // soft highlight behind the whole row
         disabled && styles.disabled,
         style,
       ]}
@@ -67,13 +70,17 @@ export function ChoiceRow({
 }
 
 const useStyles = makeStyles((t) => ({
+  // Small inner padding + matching negative margin: the highlight has room, the content stays aligned
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: t.spacing.md,
     paddingVertical: t.spacing.xs,
+    paddingHorizontal: t.spacing.sm,
+    marginHorizontal: -t.spacing.sm,
+    borderRadius: t.radius.md,
   },
   reverse: { flexDirection: "row-reverse" },
   texts: { flex: 1, gap: 2 },
-  disabled: { opacity: 0.45 },
+  disabled: { opacity: t.state.disabledOpacity },
 }));

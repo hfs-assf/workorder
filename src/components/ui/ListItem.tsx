@@ -2,11 +2,11 @@ import { StyleProp, View, ViewStyle } from "react-native";
 
 import { colorName } from "@/constants/theme";
 import { makeStyles, useTheme } from "@/hooks/use-theme";
-import { alpha } from "@/utils/color";
+import { alpha, mix } from "@/utils/color";
 
 import { AppText } from "./AppText";
 import { Icon, IconName } from "./Icon";
-import { PressableScale } from "./PressableScale";
+import { PressableScale, stateLayer } from "./PressableScale";
 
 type Props = {
   title: string;
@@ -15,6 +15,7 @@ type Props = {
   /** Color of the icon tile */
   iconColor?: colorName;
   onPress: () => void;
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -25,6 +26,7 @@ export function ListItem({
   icon,
   iconColor = "primary",
   onPress,
+  disabled,
   style,
 }: Props) {
   const t = useTheme();
@@ -34,10 +36,23 @@ export function ListItem({
   return (
     <PressableScale
       onPress={onPress}
+      disabled={disabled}
       haptic="select"
       scaleTo={0.98}
-      accessibilityLabel={title}
-      style={[styles.row, style]}
+      accessibilityLabel={description ? `${title}, ${description}` : title}
+      accessibilityState={{ disabled }}
+      style={(s) => [
+        styles.row,
+        {
+          backgroundColor: mix(
+            t.colors.surface,
+            t.colors.text,
+            stateLayer(t, s),
+          ),
+        },
+        disabled && styles.disabled,
+        style,
+      ]}
     >
       {icon ? (
         <View
@@ -81,4 +96,5 @@ const useStyles = makeStyles((t) => ({
   },
   texts: { flex: 1, gap: 2 },
   title: { fontSize: t.typography.body.fontSize },
+  disabled: { opacity: t.state.disabledOpacity },
 }));
